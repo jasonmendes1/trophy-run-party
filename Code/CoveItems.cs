@@ -2,24 +2,6 @@ using static System.MathF;
 
 internal sealed partial class CoveMesh
 {
-    void Star()
-    {
-        var center=Z*31;
-        Vector3 Point(int i)
-        {
-            float angle=Tau*i/10;
-            return center+(X*Sin(angle)+Z*Cos(angle))*(i%2==0 ? 31 : 15);
-        }
-        for(int i=0;i<10;i++)
-        {
-            var a=Point(i); var b=Point(i+1);
-            int face=i%2==0 ? 0xffec66 : 0xffae0b;
-            Tri(center-Y*11,b-Y*3,a-Y*3,face);
-            Tri(center+Y*11,a+Y*3,b+Y*3,face);
-            Quad(a-Y*3,b-Y*3,b+Y*3,a+Y*3,0xd97509);
-        }
-    }
-
     void Mine()
     {
         Cone(0*Z,17,17,5,Dark,12);

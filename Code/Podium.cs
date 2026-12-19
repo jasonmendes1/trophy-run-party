@@ -94,9 +94,9 @@ public sealed partial class BoardView
                 float t=age-1.17f;
                 float pop=Math.Clamp(t/.38f,0,1);
                 float size=pop+.34f*MathF.Sin(pop*MathF.PI);
-                medal.WorldScale=(results ? Vector3.One*1.35f : trophy.WorldScale)*Math.Max(.001f,size);
+                medal.WorldScale=(results ? Vector3.One*1.35f : Vector3.One*TrophyScale)*Math.Max(.001f,size);
                 medal.WorldRotation=Rotation.FromYaw(360*pop+28*MathF.Sin(t*3))
-                    *(results ? Rotation.From(90,90,0) : Rotation.Identity);
+                    *(results ? Rotation.From(90,90,0) : Rotation.FromYaw(90));
                 var stand=bases[p.Seat];
                 var center=stand.WorldPosition+stand.WorldScale*board.Deck.Bounds.Center.WithZ(board.Deck.Bounds.Maxs.z);
                 medal.WorldPosition=center+Vector3.Up*(135+34*pop+7*MathF.Sin(t*4))
@@ -105,14 +105,7 @@ public sealed partial class BoardView
         }
         foreach(var pair in medals)
             if((showing & (1<<pair.Key))==0) pair.Value.Enabled=false;
-        if(celebrate && confetti.Count==0)
-            for(int i=0;i<128;i++)
-            {
-                var fleck=Prop("Confetti",board.Deck);
-                fleck.Tint=BoardGameManager.Palette[i%8];
-                fleck.WorldScale=new Vector3(8,4,1)/board.Deck.Bounds.Size;
-                confetti.Add(fleck);
-            }
+        if(celebrate) EnsureConfetti();
         for(int i=0;i<confetti.Count;i++)
         {
             var f=confetti[i];
@@ -127,5 +120,17 @@ public sealed partial class BoardView
             f.WorldPosition=ArenaCenter+new Vector3(x,i*71%240-165,z);
             f.WorldRotation=Rotation.From(t*690+i,t*411,t*1030);
         }
+    }
+
+    void EnsureConfetti()
+    {
+        if(confetti.Count==0)
+            for(int i=0;i<128;i++)
+            {
+                var fleck=Prop("Confetti",board.Deck);
+                fleck.Tint=BoardGameManager.Palette[i%8];
+                fleck.WorldScale=new Vector3(8,4,1)/board.Deck.Bounds.Size;
+                confetti.Add(fleck);
+            }
     }
 }

@@ -39,7 +39,7 @@ public sealed partial class BoardView
             lane.Start=Time.Now;
             lane.Answer=p.AnsweredBeat;
             lane.Delta=match.ActionMode ? p.Points-lane.Points : p.LastDelta;
-            lane.Direction=match.Challenge.GameMode is SignalRush && p.LastAnswer==0 ? 1 : -1;
+            lane.Direction=match.Challenge.GameMode is SignalRush ? p.LastAnswer switch { 0=>1, 1=>-1, _=>0 } : -1;
             lane.Points=p.Points;
             if(lane.Score==null)
             {
@@ -90,8 +90,9 @@ public sealed partial class BoardView
             float kick=MathF.Sin(MathF.PI*Math.Clamp(impact/.37f,0,1));
             float settle=MathF.Sin(MathF.PI*Math.Clamp((impact-.37f)/.14f,0,1));
             float lean=lane.Direction*(reach*21+(good ? -9 : -42)*kick);
-            pawn.WorldRotation=Rotation.From(-26+(good ? 4 : -29)*kick,180,lean);
-            float stretch=.12f*reach-.17f*settle;
+            float nod=lane.Direction==0 ? (p.LastAnswer==2 ? -24 : 32)*reach : 0;
+            pawn.WorldRotation=Rotation.From(-26+nod+(good ? 4 : -29)*kick,180,lean);
+            float stretch=(lane.Direction==0 && p.LastAnswer==3 ? -.25f : .12f)*reach-.17f*settle;
             pawn.WorldScale*=new Vector3(1-stretch*.5f,1-stretch*.5f,1+stretch);
             pedestal.WorldScale*=1+.21f*kick;
             if(!good && kick>0) pedestal.Tint=new Color(2,.07f,.02f);

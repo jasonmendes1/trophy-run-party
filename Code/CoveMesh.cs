@@ -63,7 +63,7 @@ internal sealed partial class CoveMesh
         Cone(p+Z*r*.7f,r*.79f,r*.38f,r*.44f,color,6,.86f);
     }
 
-    public enum Layer { Islands, Ship, Surf, Star, Mine, Arena, Lava, Void, Platform, Slab, Bronze, Silver, GoldCoin, Warning }
+    public enum Layer { Islands, Ship, Surf, Mine, Arena, Lava, Void, Platform, Slab, Bronze, Silver, GoldCoin, Warning }
 
     public Model Build(Material material,Layer layer)
     {
@@ -78,7 +78,7 @@ internal sealed partial class CoveMesh
             case Layer.GoldCoin: scale=1; Token(5); break;
             case Layer.Warning: scale=1; Hoop(CoinRain.BlastRadius,11,4,0xff1212); break;
             case Layer.Arena: scale=1; Arena(); break;
-            case Layer.Star: scale=1; Star(); break;
+
             case Layer.Mine: scale=1; Mine(); break;
             case Layer.Ship: Ship(); break;
             case Layer.Surf: Surf(); break;
@@ -86,7 +86,7 @@ internal sealed partial class CoveMesh
         }
         var mesh=new Mesh(material);
         mesh.CreateVertexBuffer(vertices.Count,vertices);
-        if (layer is Layer.Star or Layer.Mine)
+        if (layer is Layer.Mine)
             mesh.Bounds=new BBox(new Vector3(-35,-35,-1),new Vector3(35,35,64));
         else mesh.Bounds=new BBox(new(-8500,-8500,-200),new Vector3(8500,8500,1000));
         return Model.Builder.AddMesh(mesh).Create();

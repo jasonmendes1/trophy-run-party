@@ -1,7 +1,7 @@
 using System;
 using Sandbox.Network;
 
-public enum TurnPhase { WaitingForPlayers, PlayerTurnIntro, WaitingForRoll, Rolling, Moving, ChoosingBranch, AtChest, MineHit, ResolvingTile, RoundComplete, Roulette, IntroCountdown, ActiveMatch, MatchEnded, ResultsScreen, Bonus, Finished, Spin, BankPass, PickDuel, Battle }
+public enum TurnPhase { WaitingForPlayers, PlayerTurnIntro, WaitingForRoll, Rolling, Moving, ChoosingBranch, AtChest, MineHit, ResolvingTile, RoundComplete, Roulette, IntroCountdown, ActiveMatch, MatchEnded, ResultsScreen, Bonus, Finished, Spin, BankPass, PickDuel, Battle, TrophyReward }
 
 public sealed partial class BoardGameManager : Component
 {
@@ -69,6 +69,12 @@ public sealed partial class BoardGameManager : Component
     {
         if ( Networking.IsHost && !Networking.IsActive && Phase == TurnPhase.WaitingForPlayers )
             Networking.CreateLobby( new LobbyConfig { MaxPlayers = 8, Privacy = LobbyPrivacy.FriendsOnly } );
+    }
+
+    public void LeaveLobby()
+    {
+        if ( Phase == TurnPhase.WaitingForPlayers && Networking.IsHost && Networking.IsActive )
+            Networking.Disconnect();
     }
 
     [Rpc.Host]
@@ -174,6 +180,9 @@ public sealed partial class BoardGameManager : Component
         Enter( TurnPhase.Moving );
     }
 
+    public const float TrophyCredit = 3.15f;
+    public const float TrophyDuration = 4.1f;
+
     [Rpc.Host]
     public void Chest(bool buy)
     {
@@ -182,14 +191,18 @@ public sealed partial class BoardGameManager : Component
         {
             CurrentPlayer.Coins -= TrophyCost;
             CurrentPlayer.Trophies++;
-            PlayCue("trophy");
             MoveTrophy();
+            Result=$"Next Kraken Cup at {TrophyLocation}";
+            Enter(TurnPhase.TrophyReward);
+            PlayCue("trophy",.35f);
+            PlayCue("result",TrophyCredit);
+            return;
         }
-        Result=buy && Destination!=Altar ? $"Star bought • Next at {StarLocation}" : "Star passed";
-        LeaveStar();
+        Result="Trophy skipped";
+        LeaveTrophy();
     }
 
-    void LeaveStar()
+    void LeaveTrophy()
     {
         if(Left>0) Step();
         else Enter(TurnPhase.ResolvingTile);
@@ -242,13 +255,15 @@ public sealed partial class BoardGameManager : Component
 
     protected override void OnUpdate()
     {
-        ReadChallengeInput();
-        if(Phase==TurnPhase.Battle && Beat>0 && Fighting)
+        if(MenuOpen && (Ceremony || Phase==TurnPhase.WaitingForPlayers)) CloseGameMenu();
+        if(MenuOpen && !Networking.IsActive) return;
+        if(!MenuOpen) ReadChallengeInput();
+        if(!MenuOpen && Phase==TurnPhase.Battle && Beat>0 && Fighting)
         {
             if(Input.Keyboard.Pressed("a")) HitSignal(Beat,0);
             else if(Input.Keyboard.Pressed("d")) HitSignal(Beat,1);
         }
-        if ( Phase == TurnPhase.WaitingForRoll && MyTurn && Input.Pressed("Jump") )
+        if ( !MenuOpen && Phase == TurnPhase.WaitingForRoll && MyTurn && Input.Pressed("Jump") )
             RollDice();
         if ( !Networking.IsHost ) return;
         RefreshSeats();
@@ -268,9 +283,13 @@ public sealed partial class BoardGameManager : Component
             case TurnPhase.MineHit when Elapsed >= 1.1f:
                 CheckStop();
                 break;
+            case TurnPhase.TrophyReward when Elapsed>=TrophyDuration:
+                if(Left>0) Step();
+                else Advance(CurrentPlayer);
+                break;
             case TurnPhase.AtChest when CurrentPlayer.Coins < TrophyCost && Elapsed >= 1.4f:
-                Result="Need 25 coins for a Star";
-                LeaveStar();
+                Result="Need 25 coins for a Kraken Cup";
+                LeaveTrophy();
                 break;
             case TurnPhase.BankPass when Elapsed>=1: Step(); break;
             case TurnPhase.Spin when Elapsed>=2.7f: FinishSpin(); break;

@@ -4,12 +4,12 @@ BoardHud {
     font-family:Poppins; font-weight:700; font-size:22px; color:#fff9ed;
     align-items:center; justify-content:center;
     .top { position:absolute; top:25px; left:30px; right:30px; gap:12px; flex-wrap:wrap; }
-    .card, .round, .message, .hint, .lobby, .bag, .altar, .challenge {
+    .card, .round, .message, .hint, .bag, .altar, .challenge {
         background-color:#101d39f7; border-radius:21px; padding:14px 21px;
         border:2px solid #425878; box-shadow:0 6px 0 #07152cb3;
         align-items:center; justify-content:center;
     }
-    .round, .details, .bag, .lobby, .challenge { flex-direction:column; }
+    .round, .details, .bag, .challenge { flex-direction:column; }
     .eyebrow, .small { font-size:15px; letter-spacing:2px; color:#66e8d5; font-weight:800; }
     .round { min-width:138px; }
     .count { font-size:27px; font-weight:900; }
@@ -23,10 +23,10 @@ BoardHud {
     .resources div { margin-right:6px; }
     .resources img, .price img { width:26px; height:26px; }
     .stats, .hint { font-size:16px; color:#c5d6e8; }
-    .hint { position:absolute; bottom:26px; right:30px; border-width:0; padding:8px 18px; }
+    .hint { position:absolute; bottom:26px; right:160px; border-width:0; padding:8px 18px; }
     .altar { position:absolute; right:30px; bottom:83px; gap:10px; }
-    .star { color:#ffd342; font-size:26px; }
-    .altar .star { font-size:48px; }
+    .resources .cup { width:32px; height:32px; }
+    .altar .cup { width:62px; height:62px; }
     .ahead { position:absolute; top:155px; right:30px; gap:4px; font-size:19px; }
     .reel { padding:18px; border-radius:14px; align-items:center; justify-content:center; min-width:175px; }
     .challenge.guide { gap:6px; background-color:#101d39; padding:24px; }
@@ -36,21 +36,15 @@ BoardHud {
     .badge { width:126px; gap:6px; height:37px; border-radius:12px; align-items:center; justify-content:center; color:white; text-shadow:1px 2px 3px #051028; font-weight:900; }
     .altar img { width:53px; height:53px; }
     .actions { position:absolute; bottom:48px; gap:18px; font-size:26px; }
-    .lobby { position:absolute; padding:32px; align-items:stretch; gap:16px; border-radius:30px; }
-    .lobby { left:3%; }
     .title { font-size:36px; font-weight:900; letter-spacing:-1px; }
     .row, .slots { gap:10px; margin-bottom:8px; }
-    .button, .swatch, .crew, .slot {
+    .button, .slot {
         pointer-events:all; cursor:pointer; background-color:#263e64; border-radius:15px;
         align-items:center; justify-content:center; padding:12px 23px;
         border:2px solid #47618a; box-shadow:0 4px 0 #06132f;
         transition:all .12s ease;
     }
-    .button:hover, .crew:hover, .swatch:hover, .usable:hover { transform:scale(1.04); border-color:#72ffeb; background-color:#365787; }
-    .crew { flex-direction:column; width:91px; padding:7px 0; font-size:16px; }
-    .crew img { width:86px; height:86px; }
-    .row .button { flex-grow:1; }
-    .swatch { width:40px; height:40px; padding:0; color:#121d33; border-radius:50%; border-color:#ffffff75; }
+    .button:hover, .usable:hover { transform:scale(1.04); border-color:#72ffeb; background-color:#365787; }
     .gold, .gold:hover { background-color:#ffce48; color:#14203c; border-color:#ffed9d; box-shadow:0 5px 0 #bd6b16; }
     .gold:hover { background-color:#ffde72; }
     .roll { gap:13px; font-size:32px; font-weight:900; border-radius:26px; padding:8px 24px 8px 12px; }
@@ -78,12 +72,10 @@ BoardHud {
     .standing { width:500px; justify-content:space-between; padding:6px 16px; background-color:#294367; border-radius:12px; }
     .standing .name { width:220px; }
     .clock { right:26px; top:26px; gap:0; padding:10px 24px; }
-    .playhint, .practice {
+    .playhint {
         position:absolute; bottom:22px; background-color:#101d39f7; border-radius:17px;
         padding:12px 23px; gap:14px; align-items:center;
     }
-    .practice { right:28px; font-size:18px; }
-    .practice .button { padding:9px 18px; }
 }
 BoardHud {
     .finale { position:absolute; top:4%; max-width:94%; align-items:center; }
@@ -92,7 +84,6 @@ BoardHud {
     .scores .card { font-size:17px; }
 }
 BoardHud {
-    .practice { flex-direction:column; align-items:stretch; gap:7px; }
     .results { left:3%; padding:20px; width:34%; gap:7px; }
     .results .standing { width:100%; align-items:center; font-size:19px; padding:7px 10px; }
     .results .name { width:46%; }
@@ -112,4 +103,50 @@ BoardHud {
     .lanes .name { max-width:118px; font-size:19px; }
     .lanes .portrait, .lanes .portrait img { width:54px; height:54px; }
     .lanes .delta { align-items:center; }
+}
+
+BoardHud {
+    .drawshade {
+        position:absolute; width:100%; height:100%; background-color:#06132ec9;
+        flex-direction:column; align-items:center; justify-content:center;
+    }
+    .drawtitle, .drawgoal { font-size:42px; font-weight:900; text-shadow:0 5px 2px #07122c; height:66px; }
+    .drawtitle { letter-spacing:6px; color:#ffdf72; }
+    .track { width:1510px; height:490px; overflow:hidden; align-items:center; justify-content:center; }
+    .ticket, .selector {
+        position:absolute; width:332px; height:322px; border-radius:32px;
+        border:5px solid #6889ab; background-color:#13274a; flex-direction:column;
+        align-items:center; box-shadow:0 12px 0 #07152c; overflow:hidden;
+    }
+    .ticket { left:50%; }
+    .selector { background-color:transparent; border:7px solid #ffdc65; box-shadow:0 0 36px #ffae4499; }
+    .pointer { position:absolute; top:25px; color:#ffdc65; font-size:57px; text-shadow:0 5px 2px #512907; }
+    .chosen { background-color:#ffcf47; color:#112143; border-color:#fff1b1; box-shadow:0 0 64px #ffbb44b0; }
+    .gamename { height:76px; font-weight:900; font-size:29px; align-items:center; }
+    .artwork { position:relative; overflow:hidden; width:100%; height:236px; align-items:center; justify-content:center; background-color:#238296; }
+    .artwork img, .arrows, .magma, .rock, .glint { position:absolute; }
+    .arrows { top:0; color:white; font-size:54px; font-weight:900; }
+    .runner { width:185px; height:185px; top:51px; transform:rotate(-9deg); }
+    .behind { width:145px; height:145px; top:5px; left:23px; transform:rotate(-18deg); }
+    .mine { width:195px; height:195px; top:41px; right:22px; transform:rotate(12deg); }
+    .magma { top:156px; width:100%; height:80px; background-color:#f34d2b; border-top:12px solid #ffbd38; }
+    .rock { top:178px; width:155px; height:42px; background-color:#472c48; border-top:12px solid #96516a; transform:rotate(12deg); }
+    .jumper { width:178px; height:178px; top:0; transform:rotate(14deg); }
+    .coinleft, .coinright { width:100px; height:100px; }
+    .coinleft { left:14px; top:8px; transform:rotate(-20deg); }
+    .coinright { right:4px; top:59px; transform:rotate(25deg); }
+    .collector { width:185px; height:185px; top:51px; }
+    .bumpone, .bumptwo { width:167px; height:167px; }
+    .bumpone { left:0; transform:rotate(17deg); }
+    .bumptwo { right:0; transform:rotate(-20deg); }
+    .glint { color:#ffe16a; font-size:44px; }
+}
+BoardHud {
+    .artwork.fuse { background-color:#bb493c; }
+    .artwork.lava { background-color:#742e52; }
+    .artwork.rain { background-color:#2375b3; }
+    .artwork.bumper { background-color:#6555ad; }
+    .cupprize { flex-direction:column; gap:4px; background-color:#14203c; border:4px solid #ffdc65; padding:16px 42px; }
+    .cupprize .title { color:#ffe388; }
+    .card.credited { background-color:#5a4022; border-color:#fff397; box-shadow:0 0 34px #ffbd34; }
 }

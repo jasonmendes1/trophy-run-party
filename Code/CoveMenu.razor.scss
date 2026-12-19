@@ -1,0 +1,75 @@
+CoveMenu {
+    position:absolute; width:100%; height:100%; left:0; top:0;
+    font-family:Poppins; font-weight:800; font-size:24px; color:#fff9ed;
+    align-items:center; justify-content:center;
+    .seascape { position:absolute; width:100%; height:100%; }
+    .port, .lookout, .picker, .deck, .sheet {
+        position:absolute; flex-direction:column; align-items:center; justify-content:center;
+    }
+    .port { left:23%; width:720px; margin-left:-360px; height:100%; gap:4px; }
+    .masthead { width:680px; height:382px; flex-shrink:0; }
+    .deck, .picker, .sheet, .plate, .help, .openmenu {
+        border:3px solid #33789b; border-radius:34px;
+        background-color:#0a1a39f7; box-shadow:0 9px 0 #04112dbb;
+    }
+    .deck { position:relative; width:510px; gap:16px; padding:24px 28px 30px; }
+    .setting, .colors, .avatars, .roster, .member, .plate, .help, .openmenu, .line, .hotkey {
+        align-items:center; justify-content:center;
+    }
+    .setting { width:100%; gap:10px; margin-bottom:5px; }
+    .kicker { font-weight:900; letter-spacing:3px; font-size:18px; color:#77eee1; }
+    .setting .kicker { flex-grow:1; }
+    .launch, .face, .roundpick, .paint, .return {
+        align-items:center; justify-content:center; border-radius:18px;
+        background-color:#203e69; border:2px solid #40668e;
+        transition:all .13s ease-out;
+    }
+    .launch, .face, .hit, .help, .openmenu, .return { pointer-events:all; cursor:pointer; }
+    .launch:hover, .hit:hover, .face:hover, .help:hover, .openmenu:hover {
+        transform:scale(1.045); background-color:#2d5888; border-color:#affff6;
+    }
+    .roundpick { width:76px; height:51px; font-size:24px; }
+    .on, .on:hover { color:#102044; background-color:#60ebde; border-color:#affff6; }
+    .launch { width:100%; height:78px; gap:16px; padding:0 21px; font-size:27px; font-weight:900; box-shadow:0 5px 0 #030f26; }
+    .launch img { width:57px; height:57px; }
+    .launch .chev { margin-left:auto; font-size:41px; }
+    .primary, .primary:hover, .picked, .picked:hover {
+        color:#132246; background-color:#ffcf37; border:3px solid #fff3a7; box-shadow:0 6px 0 #c6680a;
+    }
+    .primary:hover { background-color:#ffe76a; }
+    .return { color:#bee5ff; background-color:transparent; border:0; padding:4px 22px; font-size:22px; }
+    .return:hover { color:#ffdf60; }
+    .arcade { gap:10px; padding:19px 25px; }
+    .arcade .launch { height:60px; font-size:24px; }
+    .arcade img { width:46px; height:46px; }
+    .roster { width:100%; flex-wrap:wrap; }
+    .member { width:50%; justify-content:flex-start; font-size:19px; gap:6px; }
+    .member img { width:45px; height:45px; }
+    .player { max-width:166px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+    .waiting { font-size:21px; }
+    .islet { position:absolute; width:790px; height:226px; left:70%; top:73%; margin-left:-395px; margin-top:-113px; }
+    .lookout { bottom:27.5%; left:70%; margin-left:-262px; width:524px; gap:10px; }
+    .plate { font-size:32px; font-weight:900; padding:8px 36px; gap:13px; border-color:#fff1b8; box-shadow:0 6px 0 #061634b0; }
+    .dot { width:25px; height:25px; border:3px solid #ffffff; border-radius:50%; }
+    .hero { width:500px; height:500px; }
+    .hero.crab { transform:translateY(38px) scale(1.16); }
+    .picker { bottom:3.0%; left:70%; width:554px; margin-left:-277px; padding:18px 22px; gap:16px; }
+    .avatars { gap:13px; }
+    .face { width:113px; height:104px; }
+    .face img { width:106px; height:106px; }
+    .colors { gap:15px; }
+    .paint { width:45px; height:45px; border-radius:50%; border:3px solid #ffffff70; color:#0a1531; font-weight:900; }
+    .mycolor { border:4px solid white; }
+    .taken { opacity:.44; }
+    .help, .openmenu { position:absolute; top:32px; right:36px; padding:11px 24px; gap:10px; font-size:21px; box-shadow:0 5px 0 #04112dbb; }
+    .openmenu { top:auto; bottom:25px; right:26px; padding:7px 16px; font-size:17px; }
+    .hotkey { background-color:#fff0bd; color:#0a1a39; padding:1px 7px; border-radius:6px; }
+    .veil { position:absolute; width:100%; height:100%; background-color:#03132bdc; align-items:center; justify-content:center; pointer-events:all; }
+    .sheet { width:650px; gap:18px; padding:16px 42px 32px; }
+    .mark { width:370px; height:208px; }
+    .heading { font-size:35px; font-weight:900; }
+    .line { width:100%; gap:20px; font-size:21px; font-weight:600; }
+    .line img { width:70px; height:70px; }
+    .line div { width:458px; }
+    .note { font-size:18px; color:#87eadf; text-align:center; }
+}

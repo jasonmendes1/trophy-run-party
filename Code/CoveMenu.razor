@@ -1,0 +1,171 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits Panel
+
+<root>
+@if(M?.Seats!=null && M.Phase==TurnPhase.WaitingForPlayers)
+{
+    var me=M.LocalPlayer;
+    int index=me?.Character??0;
+    var captain=BoardGameManager.Crew[index];
+    <img class="seascape" src="/ui/menu/cove.jpg"/>
+    <div class="port">
+        <img class="masthead" src="/ui/menu/title.png"/>
+        @if(arcade && !Networking.IsActive)
+        {
+            <div class="deck arcade">
+                <div class="kicker">MINIGAME PRACTICE</div>
+                @for(int i=0;i<Games.Length;i++)
+                {
+                    int game=i;
+                    <div class="launch" onclick=@(()=>Practice(game))>
+                        <img src="@($"/ui/{Games[i].Icon}.png")"/><div>@Games[i].Title</div><div class="chev">›</div>
+                    </div>
+                }
+                <div class="return" onclick=@(()=>arcade=false)>← Back to lobby</div>
+            </div>
+        }
+        else
+        {
+            <div class="deck">
+                <div class="setting">
+                    <div class="kicker">ROUNDS</div>
+                    @foreach(int n in new[]{5,10,15})
+                    {
+                        <div class="roundpick @(n==M.TotalRounds?"on":"") @(Networking.IsHost?"hit":"")" onclick=@(()=>M.SetRounds(n))>@n</div>
+                    }
+                </div>
+                @if(Networking.IsHost && !Networking.IsActive)
+                {
+                    <div class="launch primary" onclick=@M.OpenLobby><img src="/ui/spaces/start.png"/><div>Host friends lobby</div><div class="chev">›</div></div>
+                    <div class="launch" onclick=@M.StartMatch><img src="/ui/items/roll.png"/><div>Solo adventure</div><div class="chev">›</div></div>
+                    <div class="launch" onclick=@(()=>arcade=true)><img src="/ui/spaces/battle.png"/><div>Minigames</div><div class="chev">›</div></div>
+                }
+                else
+                {
+                    <div class="kicker">@($"FRIENDS LOBBY    •    {M.Players.Count()} / 8")</div>
+                    <div class="roster">
+                        @foreach(var p in M.Players)
+                        {
+                            <div class="member"><img src="@($"/ui/crew/{BoardGameManager.Crew[p.Character].ToLowerInvariant()}.png")"/><div class="player" style="color:@p.ColorTint.Hex;">@p.DisplayName</div></div>
+                        }
+                    </div>
+                    @if(Networking.IsHost && M.Players.Count()>=2)
+                    {
+                        <div class="launch primary" onclick=@M.StartMatch><img src="/ui/spaces/start.png"/>Start match</div>
+                    }
+                    else { <div class="waiting">@(Networking.IsHost ? "Invite friends through Steam" : "Waiting for the host")</div> }
+                    <div class="return" onclick=@(()=>confirm=true)>@(Networking.IsHost?"Close lobby":"Leave lobby")</div>
+                }
+            </div>
+        }
+    </div>
+    <img class="islet" src="/ui/menu/island.png"/>
+    <div class="lookout">
+        <div class="plate"><div class="dot" style="background-color:@(me?.ColorTint.Hex??"#ffffff");"></div><div>@captain</div></div>
+        <img class="hero @(index==1?"crab":"")" src="@($"/ui/menu/{captain.ToLowerInvariant()}.png")"/>
+    </div>
+    <div class="picker">
+        <div class="avatars">
+            @for(int i=0;i<BoardGameManager.Crew.Length;i++)
+            {
+                int n=i;
+                <div class="face @(index==n?"picked":"")" onclick=@(()=>M.PickCharacter(n))>
+                    <img src="@($"/ui/crew/{BoardGameManager.Crew[n].ToLowerInvariant()}.png")"/>
+                </div>
+            }
+        </div>
+        <div class="colors">
+            @for(int i=0;i<BoardGameManager.Palette.Length;i++)
+            {
+                int n=i;
+                var color=BoardGameManager.Palette[n];
+                var owner=M.Players.FirstOrDefault(p=>p.ColorTint==color);
+                <div class="paint @(owner==null?"hit":owner==me?"mycolor":"taken")" style="background-color:@color.Hex;" onclick=@(()=>M.PickColor(n))>@(owner==null?"":owner==me?"✓":"×")</div>
+            }
+        </div>
+    </div>
+    <div class="help" onclick=@(()=>help=true)>?   How to play</div>
+}
+else if(M!=null && !M.Ceremony && !M.MenuOpen)
+{
+    <div class="openmenu" onclick=@Toggle><div class="hotkey">M</div> Menu</div>
+}
+@if(M!=null && (M.MenuOpen || help || confirm))
+{
+    <div class="veil">
+        <div class="sheet">
+            <img class="mark" src="/ui/menu/title.png"/>
+            @if(confirm)
+            {
+                <div class="heading">@(Networking.IsActive ? Networking.IsHost?"Close the lobby?":"Leave this game?" : "End this run?")</div>
+                <div class="note">@(Networking.IsActive && Networking.IsHost ? "All players will disconnect." : "Your progress in this session will be lost.")</div>
+                <div class="launch primary" onclick=@(()=>confirm=false)>Cancel</div>
+                <div class="return" onclick=@Exit>Confirm and leave</div>
+            }
+            else if(help)
+            {
+                <div class="heading">How to play</div>
+                <div class="line"><img src="/ui/items/kraken.png"/><div>Win by collecting the most trophies. Each Kraken Cup costs 25 coins.</div></div>
+                <div class="line"><img src="/ui/items/roll.png"/><div>Use one item before rolling. Press Space to roll and choose your route at forks.</div></div>
+                <div class="line"><img src="/ui/spaces/battle.png"/><div>Win minigames for coins. Blue and red spaces double in the last five rounds.</div></div>
+                <div class="note">Hold H for spaces   •   Tab to explore   •   M for menu</div>
+                <div class="launch primary" onclick=@(()=>help=false)>Back</div>
+            }
+            else
+            {
+                <div class="kicker">@(Networking.IsActive?"ONLINE   •   MATCH CONTINUES":"SOLO   •   PAUSED")</div>
+                <div class="launch primary" onclick=@Toggle>Resume</div>
+                <div class="launch" onclick=@(()=>help=true)>How to play</div>
+                @if(!Networking.IsActive || !Networking.IsHost)
+                {
+                    <div class="return" onclick=@(()=>confirm=true)>@(Networking.IsActive?"Leave game":"Return to lobby")</div>
+                }
+            }
+        </div>
+    </div>
+}
+</root>
+
+@code {
+    public BoardGameManager M {get;set;}
+    bool arcade,help,confirm;
+    static readonly (string Title,string Icon)[] Games={
+        ("Signal Rush","spaces/swap"),("Fuse Watch","items/landmine"),("Lava Floor","spaces/curse"),
+        ("Coin Rain","items/coin"),("Bumper Platforms","spaces/duel")
+    };
+    void Toggle()
+    {
+        help=confirm=false;
+        M.ToggleGameMenu();
+    }
+    void Practice(int game)
+    {
+        arcade=false;
+        M.PracticeGame(game);
+    }
+    void Exit()
+    {
+        confirm=help=arcade=false;
+        M.ExitFromMenu();
+    }
+    TurnPhase last;
+    public override void Tick()
+    {
+        base.Tick();
+        if(M==null) return;
+        if(last!=M.Phase)
+        {
+            if(last==TurnPhase.WaitingForPlayers || M.Ceremony) help=confirm=arcade=false;
+            last=M.Phase;
+        }
+        if(M.Phase!=TurnPhase.WaitingForPlayers && !M.Ceremony && Input.Keyboard.Pressed("m")) Toggle();
+    }
+    protected override int BuildHash()
+    {
+        if(M?.Seats==null)return 0;
+        int hash=System.HashCode.Combine(M.Phase,M.TotalRounds,M.MenuOpen,arcade,help,confirm,Networking.IsActive,Networking.IsHost);
+        foreach(var p in M.Players) hash=System.HashCode.Combine(hash,p.PlayerId,p.Character,p.ColorTint,p.DisplayName);
+        return hash;
+    }
+}

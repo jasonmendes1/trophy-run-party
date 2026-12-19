@@ -4,7 +4,7 @@ public sealed partial class BoardView
 {
     // One active turn. Snapshot replicated values so the host and spectators see the same cues.
     PartyPlayerState observed;
-    int lastTile, lastCoins, lastStars, lastDamage;
+    int lastTile, lastCoins, lastTrophies, lastDamage;
     CoveItem lastItem;
     float landedAt = -10, reactedAt = -10;
     Vector3 impactPoint;
@@ -49,14 +49,14 @@ public sealed partial class BoardView
             }
 
             bool item = match.AcquiredItem != CoveItem.None && lastItem != match.AcquiredItem;
-            bool star = p.Trophies > lastStars;
+            bool gainedTrophy = p.Trophies > lastTrophies;
             bool hit = p.DamageTaken > lastDamage;
             int delta = p.Coins - lastCoins;
-            if (item || star || hit || delta != 0 || lastStars > p.Trophies)
+            if (match.Phase != TurnPhase.TrophyReward && (item || gainedTrophy || hit || delta != 0 || lastTrophies > p.Trophies))
             {
                 reactedAt = Time.Now;
-                recoil = !star && (hit || delta < 0 || lastStars > p.Trophies);
-                prizeIcon = item ? match.AcquiredItem.ToString().ToLowerInvariant() : star ? "trophy" : null;
+                recoil = !gainedTrophy && (hit || delta < 0 || lastTrophies > p.Trophies);
+                prizeIcon = item ? match.AcquiredItem.ToString().ToLowerInvariant() : gainedTrophy ? "kraken" : null;
                 coinCount = prizeIcon == null ? Math.Min(Math.Abs(delta), 8) : 0;
                 foreach (var sprite in pickups) sprite.Enabled = false;
             }
@@ -64,7 +64,7 @@ public sealed partial class BoardView
         lastTile = p.CurrentTileIndex;
         lastCoins = p.Coins;
         lastDamage = p.DamageTaken;
-        lastStars = p.Trophies;
+        lastTrophies = p.Trophies;
         lastItem = match.AcquiredItem;
 
         float t = (Time.Now - landedAt) / (stopped ? .59f : .34f);

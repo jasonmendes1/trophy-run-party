@@ -22,7 +22,7 @@ public sealed class BoardTile : Component
     [Property] public List<BoardTile> NextTiles { get; set; } = new();
 
 
-    public BoardTileType Kind(int star) => Type==BoardTileType.TrophyAltar && TileId!=star
+    public BoardTileType Kind(int altar) => Type==BoardTileType.TrophyAltar && TileId!=altar
         ? BoardTileType.CoinPlus : Type;
 
     public string Resolve(PartyPlayerState player, BoardGameManager match)
@@ -49,7 +49,7 @@ public sealed class BoardTile : Component
                 player.Coins+=8;
                 match.PlayCue("coin");
                 return "Crew bonus • +8 coins";
-            case BoardTileType.Event: return match.ShiftStar();
+            case BoardTileType.Event: return match.ShiftTrophy();
             case BoardTileType.Warp: return match.Warp(player);
             default: return "Safe landing";
         }

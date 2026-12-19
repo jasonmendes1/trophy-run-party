@@ -16,7 +16,7 @@ public sealed partial class BoardView : Component
     static readonly Vector3 ArenaCenter = new(16000,0,500);
     bool showingArena;
     float boardYaw=180;
-    int paintedStar=-2, paintedValue;
+    int paintedTrophy=-2, paintedValue;
 
     readonly Dictionary<int,ModelRenderer> traps = new();
     Model mineModel;
@@ -40,10 +40,10 @@ public sealed partial class BoardView : Component
         arena.Model=new CoveMesh().Build(material,CoveMesh.Layer.Arena);
         arena.WorldPosition=ArenaCenter;
         arena.Enabled=false;
-        trophy = Visual("Cove Star").AddComponent<ModelRenderer>();
-        trophy.Model = CustomTrophyModel ?? new CoveMesh().Build(material,CoveMesh.Layer.Star);
+        trophy = Visual("Kraken Cup").AddComponent<ModelRenderer>();
+        trophy.Model = CustomTrophyModel ?? Model.Load("models/trophies/kraken.vmdl");
         mineModel = CustomTrapModel ?? new CoveMesh().Build(material,CoveMesh.Layer.Mine);
-        if (CustomTrophyModel != null) trophy.WorldScale=Vector3.One*54/CustomTrophyModel.Bounds.Size.z;
+        trophy.WorldScale=Vector3.One*TrophyScale;
         extraDie = Visual("Second die").AddComponent<ModelRenderer>();
         die = Visual("Die").AddComponent<ModelRenderer>();
         die.MaterialOverride = extraDie.MaterialOverride = DiceMaterial;
@@ -77,14 +77,19 @@ public sealed partial class BoardView : Component
         }
     }
 
+    float TrophyScale => 62f/MathF.Max(1f,trophy.Model.Bounds.Size.z);
+
     void UpdateItems()
     {
         bool inMatch = match.Phase != TurnPhase.WaitingForPlayers;
         trophy.Enabled = inMatch && match.Altar >= 0;
-        if (trophy.Enabled)
+        if (trophy.Enabled && match.Phase!=TurnPhase.TrophyReward)
         {
-            trophy.WorldPosition=match.Tiles[match.Altar].WorldPosition + Vector3.Up*(72 + MathF.Sin(Time.Now*3)*6);
-            trophy.WorldRotation=Rotation.FromYaw(24*MathF.Sin(Time.Now*2))*Rotation.FromPitch(48);
+            trophy.WorldScale=Vector3.One*TrophyScale;
+            float clearance=match.Phase==TurnPhase.AtChest ? 76*Smooth(match.Elapsed/.36f) : 0;
+            trophy.WorldPosition=match.Tiles[match.Altar].WorldPosition + Vector3.Up*(108 + MathF.Sin(Time.Now*3)*6)
+                + Rotation.FromPitch(55).Up*clearance;
+            trophy.WorldRotation=Rotation.FromPitch(45)*Rotation.FromYaw(180+24*MathF.Sin(Time.Now*2));
         }
         ulong mask=inMatch ? match.Mines : 0;
         if (mask==visibleMines) return;
@@ -127,7 +132,12 @@ public sealed partial class BoardView : Component
             _ => "idle"
         };
         float age=match.Elapsed;
-        if(OnPodium && IsChampion(player) && age>=.52f)
+        if(phase==TurnPhase.TrophyReward)
+        {
+            clip=age<1.38f ? "lift" : "victory";
+            if(clip=="victory") age-=1.38f;
+        }
+        else if(OnPodium && IsChampion(player) && age>=.52f)
         {
             clip="victory";
             age-=.52f;
@@ -160,6 +170,8 @@ public sealed partial class BoardView : Component
             sequence.Looping = clip is "idle" or "walk" or "victory";
             sequence.Blending = true;
             var duration = clip switch {
+                "victory" when phase==TurnPhase.TrophyReward => 1.53f,
+                "lift" when phase==TurnPhase.TrophyReward => 1.85f,
                 "walk" => match.InArena ? .42f : BoardGameManager.StepDuration / 2,
                 "roll" => BoardGameManager.RollDuration,
                 _ => MathF.Max(.01f,sequence.Duration)
@@ -173,17 +185,18 @@ public sealed partial class BoardView : Component
     protected override void OnUpdate()
     {
         Mouse.Visibility = MouseVisibility.Visible;
-        if(paintedStar!=match.Altar || paintedValue!=match.SpaceValue)
+        int visibleTrophy=match.Phase==TurnPhase.TrophyReward ? match.Destination : match.Altar;
+        if(paintedTrophy!=visibleTrophy || paintedValue!=match.SpaceValue)
         {
-            paintedStar=match.Altar;
+            paintedTrophy=visibleTrophy;
             paintedValue=match.SpaceValue;
-            foreach(var tile in match.Tiles) BoardSpaces.Paint(tile,paintedValue,paintedStar);
+            foreach(var tile in match.Tiles) BoardSpaces.Paint(tile,paintedValue,paintedTrophy);
         }
         bool inArena=match.InArena;
         UpdateBoardFeedback();
         UpdateArena();
         foreach(var light in lights) light.Enabled=false;
-        if (inArena || match.Ceremony) FreePan=false;
+        if (inArena || match.Ceremony || match.Phase==TurnPhase.TrophyReward) FreePan=false;
         else if ( Input.Keyboard.Pressed("tab") ) FreePan = !FreePan;
         if(!inArena && match.MyTurn && match.Phase==TurnPhase.WaitingForRoll)
             boardYaw+=Time.Delta*220*((Input.Keyboard.Down("left")?1:0)-(Input.Keyboard.Down("right")?1:0));
@@ -274,6 +287,8 @@ public sealed partial class BoardView : Component
         }
         ShowFinale();
         UpdateItems();
+        if(match.Phase==TurnPhase.TrophyReward && match.CurrentPlayer!=null)
+            CelebrateTrophy(target,pawns[match.CurrentPlayer.Seat]);
         UpdateBlast();
         extraDie.Enabled = match.Phase==TurnPhase.Rolling && match.SecondDie>0;
         die.Enabled = match.Phase == TurnPhase.Rolling;

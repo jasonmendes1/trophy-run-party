@@ -35,10 +35,15 @@ public abstract class MinigameBase : IMinigame
 
 public sealed class SignalRush : MinigameBase
 {
+    public static readonly (string Key, string ArrowKey, string Prompt)[] Directions =
+    {
+        ("a", "left", "← LEFT"), ("d", "right", "RIGHT →"),
+        ("w", "up", "↑ UP"), ("s", "down", "↓ DOWN")
+    };
     public SignalRush(BoardGameManager match) : base(match) {}
     public override string Name => "Signal Rush";
     public override string Goal => "Match the arrows";
-    public override string Controls => "A for left  ·  D for right";
+    public override string Controls => "WASD  ·  Arrow keys";
     public override int Score(int prompt,int input) => input==prompt ? 1 : -1;
 }
 

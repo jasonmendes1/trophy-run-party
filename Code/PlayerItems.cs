@@ -28,7 +28,7 @@ public record struct PlayerItems(CoveItem First, CoveItem Second, CoveItem Third
         CoveItem.SwapGlove => ("Swap Glove", "Trade places with a rival"),
         CoveItem.Magnet => ("Magnet", "Steal up to 8 coins"),
         CoveItem.Landmine => ("Landmine", "Next crossing costs 25 HP"),
-        CoveItem.WarpPortal => ("Warp Portal", "Warp near the Star"),
+        CoveItem.WarpPortal => ("Warp Portal", "Warp near the Kraken Cup"),
         CoveItem.Cannonball => ("Cannonball", "Hit one rival for 40 HP"),
         CoveItem.PowderKeg => ("Powder Keg", "Hit all nearby rivals for 25 HP each"),
         CoveItem.Cutpurse => ("Cutpurse", "Steal a random item"),
@@ -110,7 +110,7 @@ public sealed partial class BoardGameManager
                 if (approaches.Length == 0) return;
                 player.CurrentTileIndex = approaches[Game.Random.Int(0,approaches.Length-1)].TileId;
                 PlayCue("warp");
-                effect = "Warped near Star";
+                effect = "Warped near the Kraken Cup";
                 break;
             default:
                 effect=Raid(item,rival,ref remaining);

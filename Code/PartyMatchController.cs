@@ -7,7 +7,8 @@ public sealed class PartyMatchController
     readonly IMinigame[] games;
     readonly Dictionary<Guid,int> savedTiles = new();
     public const float BeatSeconds = 1.5f;
-    public const float RouletteSeconds = 2.25f;
+    public const float ReelStop = 2.45f;
+    public const float RouletteSeconds = ReelStop + 1f;
     public const int Countdown = 3;
     public const int ResultsSeconds = 5;
 
@@ -18,7 +19,8 @@ public sealed class PartyMatchController
     }
 
     public IMinigame GameMode => games[match.ModeIndex];
-    public string RouletteName => games[Math.Max(0,(int)(match.Elapsed*7))%games.Length].Name;
+    public int GameCount => games.Length;
+    public IMinigame GameAt(int index) => games[index];
     public int Start()
     {
         savedTiles.Clear();
@@ -65,14 +67,15 @@ public sealed partial class BoardGameManager
     {
         Beat++;
         if(Phase==TurnPhase.ActiveMatch && Challenge.GameMode is FuseWatch race) race.BeginBeat();
-        Signal=Game.Random.Int(0,1);
+        bool fourWay=Phase==TurnPhase.ActiveMatch && Challenge.GameMode is SignalRush;
+        Signal=Game.Random.Int(0,fourWay ? SignalRush.Directions.Length-1 : 1);
         PlayCue("result");
     }
 
     [Rpc.Host]
     public void Answer(int round,int beat,int input)
     {
-        if (ActionMode || Phase!=TurnPhase.ActiveMatch || round!=Round || beat!=Beat || input is <0 or >1 ||
+        if (ActionMode || Phase!=TurnPhase.ActiveMatch || round!=Round || beat!=Beat || input<0 || input>=SignalRush.Directions.Length ||
             Elapsed>=Challenge.GameMode.Duration || Elapsed>=Beat*PartyMatchController.BeatSeconds) return;
         var p=Players.FirstOrDefault(x=>x.PlayerId==Rpc.Caller.Id);
         if (p==null || p.AnsweredBeat==beat || (ModeIndex==1 && input!=1)) return;
@@ -89,8 +92,13 @@ public sealed partial class BoardGameManager
         if(LocalPlayer.AnsweredBeat==Beat) return;
         if(ModeIndex==0)
         {
-            if(Input.Keyboard.Pressed("a")) Answer(Round,Beat,0);
-            else if(Input.Keyboard.Pressed("d")) Answer(Round,Beat,1);
+            for(int i=0;i<SignalRush.Directions.Length;i++)
+            {
+                var direction=SignalRush.Directions[i];
+                if(!Input.Keyboard.Pressed(direction.Key) && !Input.Keyboard.Pressed(direction.ArrowKey)) continue;
+                Answer(Round,Beat,i);
+                break;
+            }
         }
         else if(Input.Pressed("Jump")) Answer(Round,Beat,1);
     }
@@ -104,6 +112,7 @@ public sealed partial class BoardGameManager
                 Beat=0;
                 Enter(TurnPhase.Roulette);
                 PlayCue("spin");
+                PlayCue("result",PartyMatchController.ReelStop);
                 break;
             case TurnPhase.Roulette when Elapsed>=PartyMatchController.RouletteSeconds:
                 PrepareArena();

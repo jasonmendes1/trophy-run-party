@@ -26,11 +26,11 @@ public static class BoardSpaces
         BoardTileType.Graveyard => ("#8886a1","RIP","Respawn here at full health"),
         BoardTileType.CoinMinus => ("#ff263b",$"-{value}",$"Lose {value} coins"),
         BoardTileType.Mystery => ("#25e3ef","ITEM","Get a free random item"),
-        BoardTileType.TrophyAltar => ("#ffcb13","STAR",$"Pass or land to buy for {BoardGameManager.TrophyCost} coins"),
-        BoardTileType.Event => ("#13dc59","?","The tide moves the Star"),
+        BoardTileType.TrophyAltar => ("#21c8b7","CUP",$"Buy a Kraken Cup for {BoardGameManager.TrophyCost} coins"),
+        BoardTileType.Event => ("#13dc59","?","The tide moves the Kraken Cup"),
         BoardTileType.Lucky => ("#aafa32","LUCK","Spin for coins or an item"),
         BoardTileType.BadLuck => ("#641248","CURSE","Lose up to 10 coins"),
-        BoardTileType.Chance => ("#ff65c0","SWAP","Two players swap coins or Stars"),
+        BoardTileType.Chance => ("#ff65c0","SWAP","Two players swap coins or trophies"),
         BoardTileType.Battle => ("#ff7725","VS","All play for up to 5 coins each"),
         BoardTileType.Bank => ("#faac40","BANK","Pass to pay 3 • Land to collect"),
         BoardTileType.Duel => ("#8a39de","DUEL","Challenge a rival for up to 5 coins"),
@@ -41,6 +41,7 @@ public static class BoardSpaces
 
     public static string Icon(BoardTileType kind,int value)
     {
+        if(kind==BoardTileType.TrophyAltar) return "ui/items/kraken.png";
         string name=kind switch
         {
             BoardTileType.CoinPlus=>$"gain{value}", BoardTileType.CoinMinus=>$"loss{value}",
@@ -49,15 +50,15 @@ public static class BoardSpaces
             BoardTileType.Chance=>"swap", BoardTileType.Battle=>"battle",
             BoardTileType.Bank=>"bank", BoardTileType.Duel=>"duel",
             BoardTileType.Ally=>"ally", BoardTileType.Warp=>"warp",
-            BoardTileType.TrophyAltar=>"star", BoardTileType.Start=>"start",
+            BoardTileType.Start=>"start",
             BoardTileType.Graveyard=>"grave", _=>null
         };
         return name==null ? null : $"ui/spaces/{name}.png";
     }
 
-    public static void Paint(BoardTile tile, int value, int star)
+    public static void Paint(BoardTile tile, int value, int altar)
     {
-        var kind=tile.Kind(star);
+        var kind=tile.Kind(altar);
         var sign=Sign(kind,value);
         var text=tile.GameObject.GetComponentInChildren<TextRenderer>();
         if(!tile.Surface.IsValid() || !text.IsValid()) return;
@@ -77,7 +78,7 @@ public static class BoardSpaces
                 sprite.Color=coin ? new Color(3.2f,3.2f,3.2f) : Color.White;
                 sprite.Shadows=false;
                 sprite.DepthFeather=0;
-                sprite.Size=coin ? new Vector2(98,98) : new Vector2(76,76);
+                sprite.Size=coin ? new Vector2(98,98) : kind==BoardTileType.TrophyAltar ? new Vector2(94,94) : new Vector2(76,76);
                 sprite.FlipHorizontal=true;
                 sprite.Sprite=icon;
                 sprite.Enabled=true;
@@ -99,18 +100,18 @@ public sealed partial class BoardGameManager
 {
     [Sync(SyncFlags.FromHost)] public int Bank { get; private set; }
     public int SpaceValue => Round>0 && TotalRounds-Round<5 ? 6 : 3;
-    public string StarLocation => Altar==18 ? "The Falls" : "Sunset Beach";
+    public string TrophyLocation => Altar==18 ? "The Falls" : "Sunset Beach";
     public string Preview(BoardTile tile)
     {
         var sign=BoardSpaces.Sign(tile.Kind(Altar),SpaceValue);
         return $"{sign.Label}   ·   {sign.Effect}";
     }
 
-    public string ShiftStar()
+    public string ShiftTrophy()
     {
         MoveTrophy();
         PlayCue("warp");
-        return $"High tide! Star moved to {StarLocation}";
+        return $"High tide! Kraken Cup moved to {TrophyLocation}";
     }
 
     public string Warp(PartyPlayerState player)
@@ -127,7 +128,7 @@ public sealed partial class BoardGameManager
     static readonly string[] Rewards={"+5 coins","+10 coins","Free item","+15 coins"};
     public string SpinLabel(int index) => LuckySpin
         ? (index==2 && CurrentPlayer.Inventory.Full ? "+8 coins" : Rewards[index%4])
-        : index%2==0 ? "Swap coins" : "Swap Stars";
+        : index%2==0 ? "Swap coins" : "Swap trophies";
     [Sync(SyncFlags.FromHost)] public int SpinStop { get; private set; }
     public int SpinIndex
     {
@@ -165,7 +166,7 @@ public sealed partial class BoardGameManager
                 var a=pair[0]; var b=pair[1];
                 if(SpinStop%2==0) (a.Coins,b.Coins)=(b.Coins,a.Coins);
                 else (a.Trophies,b.Trophies)=(b.Trophies,a.Trophies);
-                Result=$"{a.DisplayName} and {b.DisplayName} swapped {(SpinStop%2==0?"coins":"Stars")}";
+                Result=$"{a.DisplayName} and {b.DisplayName} swapped {(SpinStop%2==0?"coins":"trophies")}";
                 PlayCue("swap");
             }
         }

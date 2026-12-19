@@ -9,7 +9,7 @@
     {
         var final=M.Phase==TurnPhase.Finished;
         <div class="round finale">
-            <div class="eyebrow">@(final ? "CORSAIR COVE    /    WINNER’S CIRCLE" : "BONUS AWARD    /    +1 STAR")</div>
+            <div class="eyebrow">@(final ? "CORSAIR COVE    /    WINNER’S CIRCLE" : "BONUS AWARD    /    +1 TROPHY")</div>
             <div class="count">@(final ? string.Join("  •  ",M.Standings.Where(x=>M.Rank(x)==1).Select(x=>x.DisplayName)) : M.AwardName)</div>
             @if (!final) { <div>@M.Result</div> }
         </div>
@@ -19,23 +19,25 @@
                 @foreach(var p in M.Standings)
                 {
                     <div class="card"><div class="name" style="color: @p.ColorTint.Hex;">@($"#{M.Rank(p)}  {p.DisplayName}")</div>
-                    <div class="resources"><div class="star">★</div><div>@p.Trophies</div><img src="/ui/items/coin.png"/><div>@p.Coins</div><div>@(p.MinigameWins==1 ? "1 win" : $"{p.MinigameWins} wins")</div></div></div>
+                    <div class="resources"><img class="cup" src="/ui/items/kraken.png"/><div>@p.Trophies</div><img src="/ui/items/coin.png"/><div>@p.Coins</div><div>@(p.MinigameWins==1 ? "1 win" : $"{p.MinigameWins} wins")</div></div></div>
                 }
             </div>
             @if(Networking.IsHost) { <div class="actions"><div class="button gold" onclick=@M.ReturnToLobby>Back to lobby</div></div> }
         }
     }
-    else
+    else if (!Lobby)
     {
     <div class="top @(M.Phase==TurnPhase.ResultsScreen ? "hidden" : M.InArena && !M.ActionMode ? "lanes" : "")">
         <div class="round">
-            <div class="eyebrow">@(Lobby ? "WELCOME TO" : M.Practice ? "SOLO" : "ROUND")</div>
-            <div class="count">@(Lobby ? "Corsair Cove" : M.Practice ? "Practice" : $"{M.Round} / {M.TotalRounds}")</div>
+            <div class="eyebrow">@(M.Practice ? "SOLO" : "ROUND")</div>
+            <div class="count">@(M.Practice ? "Practice" : $"{M.Round} / {M.TotalRounds}")</div>
         </div>
         @foreach(var p in M.Players)
         {
+            var rewarding=M.Phase==TurnPhase.TrophyReward && p.IsTurnActive;
+            var credited=rewarding && M.Elapsed>=BoardGameManager.TrophyCredit;
             var scored=M.Phase==TurnPhase.ActiveMatch && !M.ActionMode && M.Beat>0 && p.AnsweredBeat==M.Beat;
-            <div class="card @(p.IsTurnActive ? "active" : "") @(scored ? p.LastDelta>=0 ? "caught" : "missed" : "")">
+            <div style="@(credited ? Pop(M.Elapsed-BoardGameManager.TrophyCredit) : "")" class="card @(credited ? "credited" : "") @(p.IsTurnActive ? "active" : "") @(scored ? p.LastDelta>=0 ? "caught" : "missed" : "")">
                 <div class="portrait" style="background-color: @p.ColorTint.Hex;">
                     <img src="@($"/ui/crew/{BoardGameManager.Crew[p.Character].ToLowerInvariant()}.png")"/>
                 </div>
@@ -53,7 +55,7 @@
                     {
                     <div class="resources">
                         <img src="/ui/items/coin.png"/><div>@p.Coins</div>
-                        <div class="star">★</div><div>@p.Trophies</div>
+                        <img class="cup @(rewarding ? "creditTarget" : "")" src="/ui/items/kraken.png"/><div>@(rewarding && !credited ? System.Math.Max(0,p.Trophies-1) : p.Trophies)</div>
                         <img src="/ui/items/heart.png"/><div>@p.Health</div>
                         @if(p.Anchored){ <img src="/ui/items/anchor.png"/> }
                     </div>
@@ -88,7 +90,7 @@
                 <div class="eyebrow">@($"{mode.Name}   ·   {Seconds(mode.Duration)}s")</div>
                 @if (M.ModeIndex==0)
                 {
-                    <div class="arrow" style="@Pop(BeatAge)">@(M.Signal==0 ? "← LEFT" : "RIGHT →")</div>
+                    <div class="arrow" style="@Pop(BeatAge)">@SignalRush.Directions[M.Signal].Prompt</div>
                 }
                 else
                 {
@@ -105,20 +107,79 @@
                 else if (M.ModeIndex==0)
                 {
                     <div class="button gold" onclick=@(()=>Respond(0))>A   ·   Left</div>
+                    <div class="button gold" onclick=@(()=>Respond(2))>W   ·   Up</div>
+                    <div class="button gold" onclick=@(()=>Respond(3))>S   ·   Down</div>
                     <div class="button gold" onclick=@(()=>Respond(1))>Right   ·   D</div>
                 }
                 else { <div class="button gold" onclick=@(()=>Respond(1))>Grab coin   ·   SPACE</div> }
             </div>
         }
+        else if(M.Phase==TurnPhase.Roulette)
+        {
+            var reveal=M.Elapsed-PartyMatchController.ReelStop;
+            var games=M.Challenge.GameCount;
+            var position=ReelPosition(games);
+            <div class="drawshade" style="@Shade">
+                <div class="drawtitle">@(reveal<0 ? "NEXT MINIGAME" : "GET READY!")</div>
+                <div class="track">
+                    @for(int i=0;i<games;i++)
+                    {
+                        var game=M.Challenge.GameAt(i);
+                        var distance=(i-position+games*4.5f)%games-games*.5f;
+                        var picked=reveal>=0 && i==M.ModeIndex;
+                        <div class="ticket @(picked ? "chosen" : "")" style="@TicketStyle(distance,reveal,picked)">
+                            <div class="artwork @(game is FuseWatch ? "fuse" : game is LavaFloor ? "lava" : game is CoinRain ? "rain" : game is BumperPlatforms ? "bumper" : "")">
+                                @if(game is SignalRush)
+                                {
+                                    <div class="arrows">← ↑ ↓ →</div>
+                                    <img class="runner" src="/ui/crew/skipper.png"/>
+                                }
+                                else if(game is FuseWatch)
+                                {
+                                    <img class="behind" src="/ui/items/coin.png"/>
+                                    <img class="mine" src="/ui/items/landmine.png"/>
+                                }
+                                else if(game is LavaFloor)
+                                {
+                                    <div class="magma"></div>
+                                    <div class="rock"></div>
+                                    <img class="jumper" src="/ui/crew/pinch.png"/>
+                                }
+                                else if(game is CoinRain)
+                                {
+                                    <img class="coinleft" src="/ui/items/coin.png"/>
+                                    <img class="coinright" src="/ui/items/coin.png"/>
+                                    <img class="collector" src="/ui/crew/captain.png"/>
+                                }
+                                else
+                                {
+                                    <img class="bumpone" src="/ui/crew/inky.png"/>
+                                    <img class="bumptwo" src="/ui/crew/skipper.png"/>
+                                }
+                            </div>
+                            <div class="gamename">@game.Name</div>
+                        </div>
+                    }
+                    @if(reveal<0)
+                    {
+                        <div class="selector"></div>
+                        <div class="pointer">▼</div>
+                    }
+                    else
+                    {
+                        @for(int i=0;i<14;i++)
+                        {
+                            <div class="glint" style="@Glint(i,reveal)">✦</div>
+                        }
+                    }
+                </div>
+                <div class="drawgoal" style="@(reveal>=0 ? Pop(reveal) : "")">@(reveal>=0 ? mode.Goal : "")</div>
+            </div>
+        }
         else
         {
             <div class="challenge @(M.Phase==TurnPhase.ResultsScreen ? "results" : "")">
-                @if (M.Phase==TurnPhase.Roulette)
-                {
-                    <div class="eyebrow">NEXT MINIGAME</div>
-                    <div class="title">@M.Challenge.RouletteName</div>
-                }
-                else if (M.Phase==TurnPhase.IntroCountdown)
+                @if (M.Phase==TurnPhase.IntroCountdown)
                 {
                     <div class="eyebrow">@mode.Name</div>
                     <div class="title">@mode.Goal</div>
@@ -146,67 +207,6 @@
                 }
             </div>
         }
-    }
-    else if ( Lobby )
-    {
-        @if (Networking.IsHost && !Networking.IsActive)
-        {
-            <div class="practice">
-                <div class="eyebrow">QUICK PLAY</div>
-                <div class="button" onclick=@(()=>M.PracticeGame(1))>Fuse Watch</div>
-                <div class="button" onclick=@(()=>M.PracticeGame(0))>Signal Rush</div>
-                <div class="button" onclick=@(()=>M.PracticeGame(2))>Lava Floor</div>
-                <div class="button" onclick=@(()=>M.PracticeGame(3))>Coin Rain</div>
-                <div class="button" onclick=@(()=>M.PracticeGame(4))>Bumper Platforms</div>
-            </div>
-        }
-        <div class="lobby">
-            <div class="small">@(Networking.IsActive ? "FRIENDS LOBBY" : "LOCAL TABLE")  ·  @M.Players.Count() / 8</div>
-            <div class="title">Pick your captain</div>
-            <div class="row">
-                @for (var i=0; i<BoardGameManager.Crew.Length; i++)
-                {
-                    var n=i;
-                    var name=BoardGameManager.Crew[n];
-                    var selected=M.Players.Any(p=>p.PlayerId==Connection.Local.Id && p.Character==n);
-                    <div class="crew @(selected ? "gold" : "")" onclick=@(()=>M.PickCharacter(n))>
-                        <img src="@($"/ui/crew/{name.ToLowerInvariant()}.png")" />
-                        <div>@name</div>
-                    </div>
-                }
-            </div>
-            <div class="small">PLAYER COLOR</div>
-            <div class="row">
-                @for ( var i=0; i<8; i++ )
-                {
-                    var n=i;
-                    var color=BoardGameManager.Palette[n];
-                    var owner=M.Players.FirstOrDefault(p=>p.ColorTint==color);
-                    <div class="swatch" style="background-color: @color.Hex;" onclick=@(()=>M.PickColor(n))>@(owner == null ? "" : owner.PlayerId == Connection.Local.Id ? "✓" : "×")</div>
-                }
-            </div>
-            @if ( Networking.IsHost )
-            {
-                <div class="small">ROUNDS</div>
-                <div class="row">
-                    @foreach( var n in new[]{5,10,15} )
-                    {
-                        <div class="button @(n==M.TotalRounds ? "gold" : "")" onclick=@(()=>M.SetRounds(n))>@n</div>
-                    }
-                </div>
-                @if ( !Networking.IsActive )
-                {
-                    <div class="button gold" onclick=@M.OpenLobby>Host friends lobby</div>
-                    <div class="button" onclick=@M.StartMatch>Solo practice</div>
-                }
-                else if ( M.Players.Count() >= 2 )
-                {
-                    <div class="button gold" onclick=@M.StartMatch>Start match</div>
-                }
-                else { <div class="small">Waiting for a friend…</div> }
-            }
-            else { <div class="small">@($"{M.TotalRounds} rounds · Waiting for host")</div> }
-        </div>
     }
     else
     {
@@ -270,9 +270,9 @@
         {
             <div class="raid message">@M.CurrentPlayer?.DisplayName   ·   @M.RollEffect</div>
         }
-        @if (M.Altar >= 0)
+        @if (M.Altar >= 0 && M.Phase!=TurnPhase.TrophyReward)
         {
-            <div class="altar"><div class="star">★</div><div class="details"><div class="eyebrow">STAR · 25 COINS</div><div>@M.StarLocation</div><div class="stats">@($"Bank · {M.Bank} coins")</div></div></div>
+            <div class="altar"><img class="cup" src="/ui/items/kraken.png"/><div class="details"><div class="eyebrow">KRAKEN CUP · 25 COINS</div><div>@M.TrophyLocation</div><div class="stats">@($"Bank · {M.Bank} coins")</div></div></div>
         }
         @if (M.MyTurn && M.Phase == TurnPhase.WaitingForRoll)
         {
@@ -329,9 +329,16 @@
                 <div class="button" onclick=@(()=>M.Choose(0))>@(M.CurrentPlayer.CurrentTileIndex == 4 ? "↘ Sunset Beach" : "↖ Beacon Point")</div>
                 <div class="button gold" onclick=@(()=>M.Choose(1))>@(M.CurrentPlayer.CurrentTileIndex == 4 ? "↗ Reef Run · 3 fewer spaces" : "↓ Lagoon Run · 3 fewer spaces")</div>
             }
+            else if(M.Phase==TurnPhase.TrophyReward)
+            {
+                <div class="message cupprize" style="@Pop(M.Elapsed)">
+                    <div class="title">@($"{M.CurrentPlayer?.DisplayName} claimed a Kraken Cup!")</div>
+                    <div class="eyebrow">@(M.Elapsed<BoardGameManager.TrophyCredit ? "+1 TROPHY" : M.Result)</div>
+                </div>
+            }
             else if ( M.Phase == TurnPhase.AtChest && M.MyTurn && M.CurrentPlayer.Coins >= BoardGameManager.TrophyCost )
             {
-                <div class="button gold" onclick=@(()=>M.Chest(true))>Buy Star · 25 coins</div>
+                <div class="button gold" onclick=@(()=>M.Chest(true))>Buy Kraken Cup · 25 coins</div>
                 <div class="button" onclick=@(()=>M.Chest(false))>Pass</div>
             }
             else if(M.Phase==TurnPhase.Battle)
@@ -376,10 +383,34 @@
         }
     }
     }
+    <CoveMenu M=@M />
 }
 </root>
 
 @code {
+    string Shade => System.FormattableString.Invariant($"opacity:{System.Math.Clamp(System.Math.Min(M.Elapsed,PartyMatchController.RouletteSeconds-M.Elapsed)*6,0,1):0.###};");
+    float ReelPosition(int count)
+    {
+        float remaining=System.Math.Clamp(1-M.Elapsed/PartyMatchController.ReelStop,0,1);
+        return M.ModeIndex-(2*count+M.Round%count)*remaining*remaining;
+    }
+    static string TicketStyle(float distance,float reveal,bool picked)
+    {
+        float d=System.MathF.Abs(distance);
+        float t=System.Math.Clamp(reveal*3,0,1);
+        float opacity=System.Math.Clamp((2.42f-d)*2,0,1)*(1-.26f*System.Math.Min(d,1));
+        float scale=1-.15f*System.Math.Min(d,1);
+        if(picked) scale+=.16f*t+.11f*System.MathF.Sin(t*System.MathF.PI);
+        else opacity*=1-.68f*t;
+        return System.FormattableString.Invariant($"margin-left:{distance*(328+40*t)-166:0.##}px; opacity:{opacity:0.###}; transform:scale({scale:0.###}) rotate({distance*3:0.#}deg);");
+    }
+    static string Glint(int i,float age)
+    {
+        float t=System.Math.Clamp(age*1.35f,0,1);
+        float a=i*System.MathF.Tau/14;
+        float r=510+195*t*(2-t);
+        return System.FormattableString.Invariant($"margin-left:{r*System.MathF.Cos(a):0.#}px; margin-top:{r*.76f*System.MathF.Sin(a):0.#}px; opacity:{1-t:0.##}; transform:rotate({t*140:0.#}deg);");
+    }
     BoardGameManager M => GetComponent<BoardGameManager>();
     BoardView View => GetComponent<BoardView>();
     float BeatAge => M.Elapsed-(M.Beat-1)*PartyMatchController.BeatSeconds;
@@ -419,11 +450,11 @@
     }
     protected override void OnUpdate()
     {
-        guide=Input.Keyboard.Down("h");
+        guide=!M.MenuOpen && Input.Keyboard.Down("h");
         if (M?.Phase!=TurnPhase.WaitingForRoll || !M.MyTurn) selected=-1;
     }
     string Message => M.Phase switch {
-        TurnPhase.AtChest => M.MyTurn ? "Star · Need 25 coins" : "Star",
+        TurnPhase.AtChest => M.MyTurn ? "Kraken Cup · Need 25 coins" : "Kraken Cup",
         TurnPhase.BankPass or TurnPhase.MineHit => M.Result,
         TurnPhase.RoundComplete => "Round complete",
         TurnPhase.Finished => "Match over",
@@ -438,14 +469,15 @@
     {
         if ( M?.Seats == null ) return 0;
         var hash = System.HashCode.Combine(M.Phase,M.Round,M.TotalRounds,M.Left,View.FreePan,Networking.IsActive,M.Result,M.Roll);
-        hash = System.HashCode.Combine(hash,M.Altar,M.UsedItem,M.Mines,selected,M.SecondDie);
+        hash = System.HashCode.Combine(hash,M.Altar,M.UsedItem,M.Mines,selected,M.SecondDie,Networking.IsHost);
         hash=System.HashCode.Combine(hash,M.Bank,guide,M.Destination,M.Pot,M.Contestants);
+        if(M.Phase==TurnPhase.TrophyReward) hash=System.HashCode.Combine(hash,(int)(M.Elapsed*45));
         if(M.Phase==TurnPhase.Spin) hash=System.HashCode.Combine(hash,M.SpinIndex);
         if(M.Phase==TurnPhase.ResolvingTile) hash=System.HashCode.Combine(hash,M.AcquiredItem,(int)(System.Math.Min(.4f,M.Elapsed)*30));
         if(M.Phase==TurnPhase.Battle) hash=System.HashCode.Combine(hash,M.Beat,M.Signal,(int)(M.Elapsed*20));
         if(M.Ceremony) hash=System.HashCode.Combine(hash,M.AwardIndex);
         if(M.Ceremony) foreach(var player in M.Players) hash=System.HashCode.Combine(hash,player.MinigameWins);
-        if (M.ChallengeVisible) hash=System.HashCode.Combine(hash,M.ModeIndex,M.Beat,M.Signal,(int)(M.Elapsed*20));
+        if (M.ChallengeVisible) hash=System.HashCode.Combine(hash,M.ModeIndex,M.Beat,M.Signal,(int)(M.Elapsed*(M.Phase==TurnPhase.Roulette ? 60 : 20)));
         foreach ( var p in M.Players )
         {
             if (M.ChallengeVisible || M.Phase==TurnPhase.Battle) hash=System.HashCode.Combine(hash,p.Points,p.Placement,p.Prize,p.AnsweredBeat,p.Eliminated,p.LastDelta);
