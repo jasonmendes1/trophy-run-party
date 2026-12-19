@@ -1,0 +1,34 @@
+{
+  "Title": "Trophy Rush",
+  "Type": "game",
+  "Org": "ja7eras",
+  "OrgTitle": null,
+  "Ident": "trophy_rush",
+  "Schema": 1,
+  "IncludeSourceFiles": false,
+  "Resources": "ui/*\nsounds/cove/*\nmodels/crew/crew.png",
+  "PublishUsedAssetsOnly": true,
+  "PackageReferences": [],
+  "EditorReferences": null,
+  "Mounts": null,
+  "IsStandaloneOnly": false,
+  "AI": {
+    "EnableMcpCommunication": true
+  },
+  "Metadata": {
+    "MaxPlayers": 8,
+    "MinPlayers": 1,
+    "TickRate": 50,
+    "GameNetworkType": "Multiplayer",
+    "MapSelect": "Unrestricted",
+    "MapList": [
+      "facepunch.flatgrass"
+    ],
+    "RankType": "None",
+    "PerMapRanking": false,
+    "LeaderboardType": "None",
+    "CsProjName": "",
+    "StartupScene": "scenes/minimal.scene",
+    "WorkshopId": 3859261657
+  }
+}

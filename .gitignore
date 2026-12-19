@@ -1,0 +1,31 @@
+# Editor files
+.vs/*
+.vscode/*
+*.csproj
+obj
+bin
+Properties/*
+code/Properties/*
+*launchSettings.json
+*.sln
+*.slnx
+*idea
+
+# Asset files
+.sbox/*
+*.generated.*
+*.*_c
+!*.shader_c
+*.los
+*.vpk
+
+# Exported / standalone games
+Exports/
+
+# Local build dependencies and Blender backups
+*.scene_d
+*.blend[0-9]*
+__pycache__/
+.env
+.env.*
+!.env.example
