@@ -85,6 +85,10 @@
             }
         </div>
     </div>
+    @if(!Networking.IsActive)
+    {
+        <div class="openmenu" onclick=@BackToHarbor>‹ Main menu</div>
+    }
     <div class="help" onclick=@(()=>help=true)>?   How to play</div>
 }
 else if(M!=null && !M.Ceremony && !M.MenuOpen)
@@ -130,6 +134,17 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
 @code {
     public BoardGameManager M {get;set;}
     bool arcade,help,confirm;
+    void BackToHarbor() => Game.ChangeScene("scenes/harbor.scene");
+    protected override void OnAfterTreeRender(bool firstTime)
+    {
+        base.OnAfterTreeRender(firstTime);
+        if(firstTime && HarborMenu.OpenArcade)
+        {
+            HarborMenu.OpenArcade=false;
+            arcade=true;
+            StateHasChanged();
+        }
+    }
     static readonly (string Title,string Icon)[] Games={
         ("Signal Rush","spaces/swap"),("Fuse Watch","items/landmine"),("Lava Floor","spaces/curse"),
         ("Coin Rain","items/coin"),("Bumper Platforms","spaces/duel")

@@ -7,8 +7,8 @@ A pirate board game for s&box. Race around Corsair Cove, collect Kraken Cups, us
 ## Run locally
 
 1. Open `pummel.sbproj` in the s&box editor.
-2. Open `Assets/scenes/minimal.scene` and press Play.
-3. Choose Solo practice or Host friends lobby.
+2. Open `Assets/scenes/harbor.scene` and press Play.
+3. Choose **Play board game** to set up a solo or friends match, or **Minigames** for practice.
 
 Press M for the in-game menu, Space to roll, hold H for the space guide, and use Tab to switch camera modes. Use WASD to pan in free camera mode.
 
@@ -28,6 +28,6 @@ The project uses s&box package `ja7eras.trophy_rush_party` and [Steam Workshop i
 3. Verify the organization is `ja7eras`, the identifier is `trophy_rush_party`, and the selected Workshop item is **Trophy Run Party** with ID `3859261657`. Keep **Friends Only** unless deliberately changing visibility.
 4. Review the asset list. Check that sounds, crew portraits, inventory icons, and board sprites are included.
 5. Enter a change title and release notes. Upload and wait for the success page.
-6. Check the existing Workshop link for the new revision.
+6. Check the existing Workshop link for the new revision. The first gallery image is the wide backdrop. Update it separately from the square cover when branding changes.
 
 Keep the saved `WorkshopId` in `pummel.sbproj`. Selecting **New Item** creates a separate listing. Pushing to GitHub only updates the source repository.

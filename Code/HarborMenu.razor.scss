@@ -1,0 +1,20 @@
+HarborMenu {
+    position:absolute; width:100%; height:100%; color:#fff9ed;
+    font-family:Poppins; font-weight:900; font-size:30px;
+    .sea { position:absolute; width:100%; height:100%; }
+    .port { position:absolute; left:0; width:46%; height:100%; flex-direction:column; align-items:center; justify-content:center; gap:18px; }
+    .title { width:42vw; height:23.625vw; max-width:790px; max-height:444px; }
+    .deck { flex-direction:column; align-items:center; gap:17px; width:550px; padding:31px 34px 40px;
+        background-color:#081b40f7; border-radius:42px; border:4px solid #438aaa; box-shadow:0 12px 0 #031127bf; }
+    .caption { font-size:21px; color:#71f1dc; letter-spacing:3px; margin-bottom:5px; }
+    .guide { width:100%; font-size:23px; font-weight:700; }
+    button { pointer-events:all; cursor:pointer; align-items:center; width:100%; height:83px; gap:18px;
+        padding:0 24px; background-color:#203f70; border:3px solid #4276a2; border-radius:22px;
+        box-shadow:0 6px 0 #030e26; transition:all .13s ease-out;
+        img { width:61px; height:61px; }
+        div { margin-left:auto; font-size:43px; }
+        &:hover { transform:scale(1.04); border-color:white; background-color:#326195; }
+    }
+    .gold, .gold:hover { background-color:#ffce32; color:#112044; border-color:#fff1a7; box-shadow:0 6px 0 #ca630c; }
+    .back { position:absolute; bottom:4%; right:3%; width:auto; height:62px; font-size:22px; background-color:#081b40ee; }
+}

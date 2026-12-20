@@ -1,0 +1,40 @@
+@using Sandbox
+@using Sandbox.UI
+@inherits PanelComponent
+
+<root>
+    <img class="sea" src="/ui/menu/regatta.jpg"/>
+    <div class="port">
+        <img class="title" src="/ui/menu/title.png"/>
+        <div class="deck">
+            @if (help)
+            {
+                <div class="caption">HOW TO PLAY</div>
+                <div class="guide">Press Space to roll. Hold H to see what each space does.</div>
+                <div class="guide">Win coins in minigames. Trade 25 coins for a Kraken Cup when you pass it.</div>
+                <div class="guide">Most cups wins. Coins break ties.</div>
+                <button class="gold" onclick=@(()=>help=false)>Back</button>
+            }
+            else
+            {
+                <div class="caption">CORSAIR COVE   •   1–4 PLAYERS</div>
+                <button class="gold" onclick=@(()=>Launch(false))><img src="/ui/items/kraken.png"/>Play board game<div>›</div></button>
+                <button onclick=@(()=>Launch(true))><img src="/ui/spaces/battle.png"/>Minigames<div>›</div></button>
+                <button onclick=@(()=>help=true)><img src="/ui/spaces/event.png"/>How to play<div>›</div></button>
+            }
+        </div>
+    </div>
+    <button class="back" onclick=@Quit>‹   Back to s&amp;box</button>
+</root>
+
+@code {
+    bool help;
+    internal static bool OpenArcade;
+    public void Launch(bool arcade)
+    {
+        OpenArcade=arcade;
+        Game.ChangeScene("scenes/minimal.scene");
+    }
+    void Quit() => Game.Close();
+    protected override int BuildHash() => help.GetHashCode();
+}
