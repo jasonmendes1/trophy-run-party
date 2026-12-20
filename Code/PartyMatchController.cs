@@ -69,7 +69,7 @@ public sealed partial class BoardGameManager
         if(Phase==TurnPhase.ActiveMatch && Challenge.GameMode is FuseWatch race) race.BeginBeat();
         bool fourWay=Phase==TurnPhase.ActiveMatch && Challenge.GameMode is SignalRush;
         Signal=Game.Random.Int(0,fourWay ? SignalRush.Directions.Length-1 : 1);
-        PlayCue("result");
+        PlayCue("signal");
     }
 
     [Rpc.Host]
@@ -124,7 +124,7 @@ public sealed partial class BoardGameManager
                 if(!ActionMode) NextSignal();
                 break;
             case TurnPhase.ActiveMatch:
-                if(Elapsed>=Challenge.GameMode.Duration || SimulateArena())
+                if((Elapsed>=Challenge.GameMode.Duration && Challenge.GameMode is not LavaFloor) || SimulateArena())
                 {
                     Enter(TurnPhase.MatchEnded);
                     Challenge.Award();

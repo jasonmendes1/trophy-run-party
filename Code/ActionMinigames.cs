@@ -49,7 +49,7 @@ public abstract class SurvivalGame : ActionMinigame
         p.Eliminated=true;
         p.Running=false;
         p.Points=Math.Max(1,(int)(match.Elapsed*1000));
-        match.PlayCue("trap");
+        match.PlayCue(this is LavaFloor ? "sizzle" : "trap");
     }
 
     public override List<PlayerScore> GetPlacements()
@@ -71,7 +71,7 @@ public sealed class LavaFloor : SurvivalGame
     public override string Goal => "Outrun falling tiles";
     public override string Controls => "WASD to move  ·  Space to jump  ·  Tiles fall in 0.8s";
     public const int Rows=9, Columns=13;
-    public const float Width=90, Delay=.8f;
+    public const float Width=90, Delay=.8f, LavaHeight=-158f;
     public static Vector3 Center(int index) => new((index/Columns-Rows/2)*Width,(index%Columns-Columns/2)*Width,0);
     public static int Cell(Vector3 pos)
     {
@@ -88,13 +88,31 @@ public sealed class LavaFloor : SurvivalGame
     {
         foreach(var p in match.Players.Where(x=>!x.Eliminated))
         {
+            if(p.Falling)
+            {
+                p.VerticalSpeed-=950*dt;
+                p.ArenaPosition+=Vector3.Up*p.VerticalSpeed*dt;
+                if(p.ArenaPosition.z<=LavaHeight-25)
+                {
+                    match.LavaSplash(p.ArenaPosition.WithZ(LavaHeight));
+                    Eliminate(p);
+                }
+                continue;
+            }
+            if(match.Elapsed>=Duration) continue;
             Move(p,220,dt);
             if(p.JumpHeight>0) continue;
             int i=Cell(p.ArenaPosition);
-            if(i<0 || (match.CollapseAt[i]>0 && Time.Now>=match.CollapseAt[i])) Eliminate(p);
+            if(i<0 || (match.CollapseAt[i]>0 && Time.Now>=match.CollapseAt[i]))
+            {
+                p.Running=false;
+                p.VerticalSpeed=-35;
+                p.ArenaPosition=p.ArenaPosition.WithZ(-.1f);
+            }
             else if(match.CollapseAt[i]==0) match.CollapseAt[i]=Time.Now+Delay;
         }
-        return Complete();
+        bool finished=Complete();
+        return (finished || match.Elapsed>=Duration) && !match.Players.Any(p=>p.Falling);
     }
 }
 

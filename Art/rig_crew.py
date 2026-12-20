@@ -6,7 +6,10 @@ from mathutils import Vector
 
 scene=bpy.context.scene
 root=Path(bpy.data.filepath).parent.parent
-out=root/'Assets/models/crew'
+import sys
+sys.path.insert(0, str(root/'Art'))
+from crew_clearance import pose_limb
+out =root/'Assets/models/crew'
 (out/'anims').mkdir(exist_ok=True)
 scene.render.fps=30
 scene.frame_start=1
@@ -81,9 +84,7 @@ def perform(name,rig,clip,t):
     # Bone axes match Blender XYZ, facing -Y. Roll release at 0.42 s.
     def pose(b,x=0,y=0,z=0,dx=0,dy=0,dz=0):
         p=rig.pose.bones[b]
-        p.rotation_mode='XYZ'
-        p.rotation_euler=tuple(map(radians,(x,y,z)))
-        p.location=(dx,dy,dz)
+        pose_limb(p, name, x, y, z, dx, dy, dz)
     idle=clip=='idle'
     walk=clip=='walk'
     roll=clip=='roll'
@@ -173,6 +174,7 @@ def perform(name,rig,clip,t):
             a=tau*i/8+pi/8
             wave=sin(a*2+u)
             lift=12*(wave+1) if idle else 28*(1+wave) if walk else 58*toss+24*settle*cos(a)
+            lift = min(45, lift)
             pose('Tentacle'+str(i),lift*sin(a),-lift*cos(a),wave*(9 if idle else 19),dy=.1*wave if walk else 0)
 
 def export(path,animated):

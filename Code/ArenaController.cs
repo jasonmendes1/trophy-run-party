@@ -47,7 +47,7 @@ public sealed partial class BoardGameManager
 
     void SendArenaInput()
     {
-        if(LocalPlayer.Eliminated) return;
+        if(LocalPlayer.Eliminated || LocalPlayer.Falling) return;
         int x=(Input.Keyboard.Down("w")?1:0)-(Input.Keyboard.Down("s")?1:0);
         int y=(Input.Keyboard.Down("a")?1:0)-(Input.Keyboard.Down("d")?1:0);
         int turn=(Input.Keyboard.Down("left")?1:0)-(Input.Keyboard.Down("right")?1:0);
@@ -66,7 +66,7 @@ public sealed partial class BoardGameManager
         if(Phase!=TurnPhase.ActiveMatch || !ActionMode || round!=Round ||
             x is <-1 or >1 || y is <-1 or >1) return;
         var p=Players.FirstOrDefault(q=>q.PlayerId==Rpc.Caller.Id);
-        if(p==null || p.Eliminated) return;
+        if(p==null || p.Eliminated || p.Falling) return;
         p.TurnInput=Math.Clamp(turn,-1,1);
         p.Steering=new Vector3(x,y,0).Normal;
         if(x!=0 || y!=0) p.Facing=p.Steering;
@@ -76,12 +76,12 @@ public sealed partial class BoardGameManager
             // A 0.7s flight clears one missing tile at normal running speed.
             p.VerticalSpeed=560;
             p.JumpReady=Time.Now+.82f;
-            PlayCue("hop1");
+            PlayCue("hop");
         }
         if(dash && Challenge.GameMode is BumperPlatforms && p.DashReady<=Time.Now)
         {
             BumperPlatforms.Dash(p);
-            PlayCue("spin");
+            PlayCue("dash");
         }
     }
 

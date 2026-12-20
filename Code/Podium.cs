@@ -36,7 +36,7 @@ public sealed partial class BoardView
         stand.Model=board.Deck;
         stand.WorldScale=new Vector3(115,108,h)/board.Deck.Bounds.Size;
         stand.WorldPosition=floor+Vector3.Up*(h*.5f)-stand.Model.Bounds.Center*stand.WorldScale;
-        stand.Tint=rank switch { 1=>new Color(1,.65f,.04f),2=>new Color(.72f,.86f,1),3=>new Color(.83f,.34f,.13f),_=>p.ColorTint };
+        stand.Tint=rank switch { 1=>new Color(1,.65f,.04f),2=>new Color(.72f,.86f,1),3=>new Color(.83f,.34f,.13f),_=>new Color(.19f,.24f,.32f) };
         if(rank is >=1 and <=3)
         {
             while(lights.Count<=i)

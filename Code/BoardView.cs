@@ -173,7 +173,7 @@ public sealed partial class BoardView : Component
                 "victory" when phase==TurnPhase.TrophyReward => 1.53f,
                 "lift" when phase==TurnPhase.TrophyReward => 1.85f,
                 "walk" => match.InArena ? .42f : BoardGameManager.StepDuration / 2,
-                "roll" => BoardGameManager.RollDuration,
+                "roll" => 1.42f,
                 _ => MathF.Max(.01f,sequence.Duration)
             };
             // Keep playback running so the engine advances its skeletal blend.
@@ -217,7 +217,8 @@ public sealed partial class BoardView : Component
                 pawns.Add(p.Seat,pawn);
             }
             var pedestal = bases[p.Seat];
-            pawn.Enabled = pedestal.Enabled = visible && !(inArena && !OnPodium && p.Eliminated);
+            pawn.Enabled = visible && !(inArena && !OnPodium && p.Eliminated);
+            pedestal.Enabled=pawn.Enabled && OnPodium;
             if ( !pawn.Enabled ) continue;
             var model = p.CustomPawnModel ?? board.CharacterModel(p.Character);
             if (pawn.Model != model) pawn.Model = model;
@@ -241,9 +242,6 @@ public sealed partial class BoardView : Component
                 facing=Rotation.LookAt(delta.WithZ(0).Normal)*Rotation.FromPitch(-12);
             }
             pawn.WorldRotation=Rotation.Slerp(pawn.WorldRotation,facing,1-MathF.Exp(-Time.Delta*16));
-            pedestal.Model=board.Pad;
-            pedestal.WorldScale = new Vector3(size*.77f,size*.77f,7)/64f;
-            pedestal.Tint = p.ColorTint;
             var pos = Spot(p,p.CurrentTileIndex);
             if (walking) pos = Vector3.Lerp(pos,Spot(p,match.Destination),progress);
             if(inArena && match.ActionMode) pos=ArenaCenter+p.ArenaPosition+Vector3.Up*4;
@@ -254,15 +252,16 @@ public sealed partial class BoardView : Component
                 float step=match.Challenge.GameMode is FuseWatch race ? 12f/race.FirstValue : 12f;
                 pos=ArenaCenter+new Vector3(-125+p.Points*step,y,4);
             }
-            pedestal.WorldPosition = pos + Vector3.Up*2;
             if(OnPodium) pos=Stage(p,pedestal,pawn);
             float jumpHeight=action ? p.JumpHeight : 0;
             if(grabLanes.TryGetValue(p.Seat,out var grab))
-                jumpHeight+=AnimateGrab(grab,p,pawn,pedestal,pos);
-            pawn.WorldPosition = pos + Vector3.Up*(6 + jumpHeight - model.Bounds.Mins.z*scale)
+                jumpHeight+=AnimateGrab(grab,p,pawn,pos);
+            pawn.WorldPosition = pos + Vector3.Up*((OnPodium ? 0 : 1) + jumpHeight - model.Bounds.Mins.z*scale)
                 + pawn.WorldRotation.Forward.WithZ(0)*size*(action ? .07f : .14f);
             if (p.IsTurnActive && !inArena && !match.Ceremony)
-                ReactOnBoard(pawn, pedestal, pos, progress);
+                ReactOnBoard(pawn, pos);
+            if(action && p.Falling)
+                pawn.WorldRotation=facing*Rotation.FromRoll(Math.Clamp(-p.ArenaPosition.z*.35f,0,62));
             if ( p.IsTurnActive ) target = pos;
         }
         var ease = 1 - MathF.Exp(-Time.Delta*6);
@@ -294,7 +293,7 @@ public sealed partial class BoardView : Component
         die.Enabled = match.Phase == TurnPhase.Rolling;
         if ( !die.Enabled ) return;
         // Release as the arms swing up, then hold the final face before movement.
-        var spin = Math.Clamp((match.Elapsed-.32f)/.58f,0,1);
+        var spin = Math.Clamp((match.Elapsed-BoardGameManager.TossStart)/BoardGameManager.TossTime,0,1);
         die.WorldPosition = target + Vector3.Up * (108 + 15*spin + MathF.Sin(spin*MathF.PI)*65);
         var doubleRoll=extraDie.Enabled;
         if (doubleRoll)
@@ -330,7 +329,7 @@ public sealed partial class BoardView : Component
         var model=sides==6 ? SixSides : CustomDiceModel ?? EightSides;
         if (mesh.Model!=model) mesh.Model=model;
         mesh.WorldScale=Vector3.One*((sides==6 ? 55 : 108)/model.Bounds.Size.z);
-        var t=1-(1-spin)*(1-spin);
-        mesh.WorldRotation=camera*Rotation.From(360*t,720*t,360*t)*FaceRotation(sides,value);
+        var t=spin*spin*(3-2*spin);
+        mesh.WorldRotation=camera*Rotation.From(360*t,360*t,360*t)*FaceRotation(sides,value);
     }
 }

@@ -28,7 +28,7 @@ public sealed partial class BoardGameManager : Component
     public const int TrophyCost = 25;
     public float Elapsed => Time.Now - Started;
     public const float StepDuration = .72f;
-    public const float RollDuration = 1.1f;
+    public const float TossStart=.49f, TossTime=1.15f, RollDuration=TossStart+TossTime+.77f;
 
     protected override void OnStart()
     {
@@ -68,7 +68,7 @@ public sealed partial class BoardGameManager : Component
     public void OpenLobby()
     {
         if ( Networking.IsHost && !Networking.IsActive && Phase == TurnPhase.WaitingForPlayers )
-            Networking.CreateLobby( new LobbyConfig { MaxPlayers = 8, Privacy = LobbyPrivacy.FriendsOnly } );
+            Networking.CreateLobby( new LobbyConfig { MaxPlayers = 4, Privacy = LobbyPrivacy.FriendsOnly } );
     }
 
     public void LeaveLobby()
@@ -125,7 +125,10 @@ public sealed partial class BoardGameManager : Component
         switch (next)
         {
             case TurnPhase.PlayerTurnIntro: PlayCue("turn"); break;
-            case TurnPhase.Rolling: PlayCue(SecondDie > 0 ? "double" : "spin"); break;
+            case TurnPhase.Rolling:
+                PlayCue(SecondDie > 0 ? "double" : "dice");
+                PlayCue("settle",TossStart+TossTime);
+                break;
             case TurnPhase.AtChest: PlayCue("chest"); break;
             case TurnPhase.Finished: PlayCue("victory"); break;
         }
@@ -271,11 +274,10 @@ public sealed partial class BoardGameManager : Component
         {
             case TurnPhase.PlayerTurnIntro when Elapsed >= .65f: Enter( TurnPhase.WaitingForRoll ); break;
             case TurnPhase.Rolling when Elapsed >= RollDuration:
-                PlayCue("result");
                 Step();
                 break;
             case TurnPhase.Moving when Elapsed >= StepDuration:
-                PlayCue($"land{(Roll - Left) % 4}");
+                if(Left==1) PlayCue("land");
                 CurrentPlayer.CurrentTileIndex = Destination;
                 Left--;
                 Arrive();

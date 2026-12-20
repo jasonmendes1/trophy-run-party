@@ -7,12 +7,9 @@ public sealed partial class BoardView
     int lastTile, lastCoins, lastTrophies, lastDamage;
     CoveItem lastItem;
     float landedAt = -10, reactedAt = -10;
-    Vector3 impactPoint;
-    Color impactColor;
     bool stopped, recoil;
     int coinCount;
     string prizeIcon;
-    readonly List<ModelRenderer> ripples = new();
     readonly List<SpriteRenderer> pickups = new();
     readonly Dictionary<string,Sprite> pickupArt = new();
 
@@ -24,7 +21,6 @@ public sealed partial class BoardView
             observed = p;
             landedAt = reactedAt = -10;
             foreach (var sprite in pickups) sprite.Enabled = false;
-            foreach (var dot in ripples) dot.Enabled = false;
             if (p == null) return;
         }
         else
@@ -33,19 +29,6 @@ public sealed partial class BoardView
             {
                 landedAt = Time.Now;
                 stopped = match.Phase != TurnPhase.Moving;
-                var tile = match.Tiles[p.CurrentTileIndex];
-                impactPoint = tile.WorldPosition + Vector3.Up * 6;
-                impactColor = stopped ? Color.Parse(BoardSpaces.Sign(tile.Kind(match.Altar), match.SpaceValue).Color).Value
-                    : p.ColorTint;
-                if (ripples.Count == 0)
-                {
-                    for (int i = 0; i < 16; i++)
-                    {
-                        var dot = Visual("Landing spray").AddComponent<ModelRenderer>();
-                        dot.Model = board.Pad;
-                        ripples.Add(dot);
-                    }
-                }
             }
 
             bool item = match.AcquiredItem != CoveItem.None && lastItem != match.AcquiredItem;
@@ -66,21 +49,6 @@ public sealed partial class BoardView
         lastDamage = p.DamageTaken;
         lastTrophies = p.Trophies;
         lastItem = match.AcquiredItem;
-
-        float t = (Time.Now - landedAt) / (stopped ? .59f : .34f);
-        for (int i = 0; i < ripples.Count; i++)
-        {
-            var dot = ripples[i];
-            dot.Enabled = t < 1 && (stopped || i % 2 == 0);
-            if (!dot.Enabled) continue;
-            var angle = Rotation.FromYaw(i * 22.5f + t * 24);
-            float reach = stopped ? 55 : 24;
-            dot.WorldRotation = angle;
-            dot.WorldPosition = impactPoint + angle.Forward * (44 + reach*t*(2-t))
-                + Vector3.Up * (MathF.Sin(MathF.PI*t) * (i%2 == 0 ? 9 : 23));
-            dot.WorldScale = new Vector3(17,7,6) * ((1-t)/64);
-            dot.Tint = i%2 == 0 ? impactColor : Color.White;
-        }
     }
 
     SpriteRenderer Pickup(int index, string icon)
@@ -106,15 +74,14 @@ public sealed partial class BoardView
         return result;
     }
 
-    void ReactOnBoard(SkinnedModelRenderer pawn, ModelRenderer pedestal, Vector3 pos, float progress)
+    void ReactOnBoard(SkinnedModelRenderer pawn, Vector3 pos)
     {
         float age = Time.Now - reactedAt;
-        float contact = MathF.Sin(MathF.PI * Math.Clamp((Time.Now-landedAt)/.19f,0,1));
+        float contact = stopped ? MathF.Sin(MathF.PI * Math.Clamp((Time.Now-landedAt)/.19f,0,1)) : 0;
         float bounce = MathF.Sin(MathF.PI * Math.Clamp((age-.12f)/.46f,0,1));
         float stretch = bounce * .1f - contact * .18f;
         pawn.WorldScale *= new Vector3(1-stretch*.5f,1-stretch*.5f,1+stretch);
-        pedestal.WorldScale *= 1 + .2f*contact;
-        pawn.WorldPosition += Vector3.Up * (MathF.Sin(progress*MathF.PI)*12 + bounce*(recoil ? 9 : 29));
+        pawn.WorldPosition += Vector3.Up * (bounce*(recoil ? 9 : 29));
         var camera = Rotation.FromPitch(55);
         if (recoil) pawn.WorldPosition += camera.Right * (MathF.Sin(age*39)*bounce*10);
 

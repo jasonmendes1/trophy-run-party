@@ -1,10 +1,26 @@
 public sealed partial class BoardGameManager
 {
+    private readonly Dictionary<string,int> lastTake = new();
+    private RealTimeSince sinceCoin = 1;
+    private RealTimeSince sinceHop = 1;
+    private RealTimeSince sinceDash = 1;
+
     // One host broadcast includes the host. Never replay from replicated state changes.
     [Rpc.Broadcast(NetFlags.HostOnly | NetFlags.Reliable)]
     internal void PlayCue(string cue, float delay = 0)
     {
         if (Application.IsDedicatedServer) return;
+        if (cue == "coin") { if (sinceCoin < .18f) return; sinceCoin = 0; }
+        if (cue == "hop") { if (sinceHop < .14f) return; sinceHop = 0; }
+        if (cue == "dash") { if (sinceDash < .16f) return; sinceDash = 0; }
+        if (cue is "coin" or "hop" or "land" or "dice" or "settle" or "double")
+        {
+            int take = lastTake.TryGetValue(cue, out var previous)
+                ? (previous + System.Random.Shared.Next(1, 4)) % 4
+                : System.Random.Shared.Next(4);
+            lastTake[cue] = take;
+            cue += take;
+        }
         var file = SoundFile.Load($"sounds/cove/{cue}.wav");
         if (file == null) return;
 

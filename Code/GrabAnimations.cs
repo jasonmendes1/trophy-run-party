@@ -53,7 +53,7 @@ public sealed partial class BoardView
         }
     }
 
-    float AnimateGrab(GrabLane lane, PartyPlayerState p, SkinnedModelRenderer pawn, ModelRenderer pedestal, Vector3 pos)
+    float AnimateGrab(GrabLane lane, PartyPlayerState p, SkinnedModelRenderer pawn, Vector3 pos)
     {
         float age=Time.Now-lane.Start;
         bool rain=match.ActionMode;
@@ -94,8 +94,6 @@ public sealed partial class BoardView
             pawn.WorldRotation=Rotation.From(-26+nod+(good ? 4 : -29)*kick,180,lean);
             float stretch=(lane.Direction==0 && p.LastAnswer==3 ? -.25f : .12f)*reach-.17f*settle;
             pawn.WorldScale*=new Vector3(1-stretch*.5f,1-stretch*.5f,1+stretch);
-            pedestal.WorldScale*=1+.21f*kick;
-            if(!good && kick>0) pedestal.Tint=new Color(2,.07f,.02f);
         }
         float t=Math.Clamp(impact/.86f,0,1);
         var view=Rotation.From(rain ? 64 : 40,0,0);

@@ -25,6 +25,8 @@ public sealed partial class BoardView
         return mesh;
     }
 
+    public void SplashAt(Vector3 offset) => Blast(ArenaCenter+offset);
+
     void UpdateArena()
     {
         UpdateGrabLanes();
@@ -102,5 +104,14 @@ public sealed partial class BoardView
                 props.Warning.Tint=new Color(1.7f+.6f*MathF.Sin(Time.Now*22),1,1);
             }
         }
+    }
+}
+
+public sealed partial class BoardGameManager
+{
+    [Rpc.Broadcast(NetFlags.HostOnly)]
+    internal void LavaSplash(Vector3 offset)
+    {
+        if(!Application.IsDedicatedServer) GetComponent<BoardView>()?.SplashAt(offset);
     }
 }

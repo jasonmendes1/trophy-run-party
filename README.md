@@ -1,6 +1,8 @@
-# Trophy Rush
+# Trophy Run Party
 
-A pirate board game for s&box. Race around Corsair Cove, collect Stars, use items against nearby rivals, and compete in minigames. Play solo for practice or host a lobby for up to eight players.
+A pirate board game for s&box. Race around Corsair Cove, collect Kraken Cups, use items against nearby rivals, and compete in minigames. Play solo for practice or host a lobby for up to four players.
+
+<img src="Art/TrophyRunParty.jpg" width="360" alt="The crew racing for the Kraken Cup">
 
 ## Run locally
 
@@ -8,7 +10,7 @@ A pirate board game for s&box. Race around Corsair Cove, collect Stars, use item
 2. Open `Assets/scenes/minimal.scene` and press Play.
 3. Choose Solo practice or Host friends lobby.
 
-Press Space to roll, hold H for the space guide, and use Tab to switch camera modes. Use WASD to pan in free camera mode.
+Press M for the in-game menu, Space to roll, hold H for the space guide, and use Tab to switch camera modes. Use WASD to pan in free camera mode.
 
 ## Project files
 
@@ -19,11 +21,11 @@ Press Space to roll, hold H for the space guide, and use Tab to switch camera mo
 
 ## Update the existing Steam Workshop release
 
-The project uses s&box package `ja7eras.trophy_rush` and [Steam Workshop item 3859261657](https://steamcommunity.com/sharedfiles/filedetails/?id=3859261657).
+The project uses s&box package `ja7eras.trophy_rush_party` and [Steam Workshop item 3859261657](https://steamcommunity.com/sharedfiles/filedetails/?id=3859261657).
 
 1. Save your changes and test the game. Stop Play mode.
-2. Click **Trophy Rush** in the editor title bar and select **Publish**.
-3. Verify the organization is `ja7eras`, the identifier is `trophy_rush`, and the selected Workshop item is **Trophy Rush** with ID `3859261657`. Keep **Unlisted** unless deliberately changing visibility.
+2. Click **Trophy Run Party** in the editor title bar and select **Publish**.
+3. Verify the organization is `ja7eras`, the identifier is `trophy_rush_party`, and the selected Workshop item is **Trophy Run Party** with ID `3859261657`. Keep **Friends Only** unless deliberately changing visibility.
 4. Review the asset list. Check that sounds, crew portraits, inventory icons, and board sprites are included.
 5. Enter a change title and release notes. Upload and wait for the success page.
 6. Check the existing Workshop link for the new revision.

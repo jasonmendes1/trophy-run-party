@@ -1,4 +1,4 @@
-"""Blender 5.3 • Trophy Rush title, Steam cover and lobby art."""
+"""Blender 5.3 • Trophy Run Party title, Steam cover and lobby art."""
 import bpy, math, random, os
 from pathlib import Path
 from math import pi,tau,sin,cos
@@ -87,7 +87,7 @@ def show(g,on):
 ink='!071639'
 gold='F57706 FFC119 FFF589'
 snow='3CCBFF DDFFFF FFFFFF'
-parent=logo=group('Trophy Rush')
+parent=logo=group('Trophy Run Party')
 font=bpy.data.fonts.load('C:/Windows/Fonts/ariblk.ttf')
 font.pack()
 def word(name,y,w,h,top,side,curve):
@@ -132,11 +132,18 @@ cup.rotation_euler=(-1.47,0,0)
 cup.scale=(1.03,)*3
 cup.location=(0,2.25,-1.23)
 word('TROPHY',.96,8.94,1.62,gold,'!C75104',1.25)
-word('RUSH',-1.0,6.65,1.8,snow,'!0072D8',1.17)
-for x,y,r in [(-4.24,1.47,.37),(3.49,-.41,.29),(-2.87,-1.76,.21),(.81,2.96,.21)]:
+word('RUN',-.80,5.35,1.48,snow,'!0072D8',.8)
+# A separate vermilion streamer carries the last word.
+for scale,z,c in [(1.045,.81,ink),(1.01,.88,'!FFBE23'),(.976,.93,'!BD0939 FF364E')]:
+    poly([(scale*x,-2.36+scale*y) for x,y in [(-3.55,.61),(0,.68),(3.55,.61),(3.26,-.61),(0,-.55),(-3.26,-.61)]],z,c)
+for side in [-1,1]:star(2.94*side,-2.36,1.04,.27,'!FFEE73',5,.1)
+word('PARTY',-2.27,5.06,.81,'!FFF2A6 FFFFFF','!892344',.18)
+for ob in logo.children:
+    if ob.type=='FONT' and ob.location.y < -1.99:ob.location.z+=1.02
+for x,y,r in [(-4.24,1.47,.37),(3.49,-.41,.29),(-2.25,-1.26,.19),(.81,2.96,.21)]:
     star(x,y,.94,r,'!FFFFFF',4,.13,.29)
 logo.rotation_euler.z=.043
-render(folder/'title.png',1280,720,11.6,0,.23)
+render(folder/'title.png',1280,720,11.95,0,.09)
 show(logo,False)
 # Layered ocean and sunburst, all artwork built from curves and mesh silhouettes.
 random.seed(37)
@@ -270,12 +277,12 @@ for ob in crew.children:
     pose(ob,*lineup[ob.name])
     oval(ob.location.x,-4.58,-4,1.17,.23,'!BC6229')
 show(logo,True)
-logo.location.y=2.48
-logo.scale=(.897,)*3
+logo.location.y=2.54
+logo.scale=(.86,)*3
 s.render.image_settings.file_format='JPEG'
 s.render.image_settings.quality=95
-render(root/'Art/TrophyRush.jpg',1024,1024,11.38)
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'Art/TrophyRush.blend'))
+render(root/'Art/TrophyRunParty.jpg',1024,1024,11.38)
+bpy.ops.wm.save_as_mainfile(filepath=str(root/'Art/TrophyRunParty.blend'))
 show(logo,False);show(coast,False);show(beach,False)
 s.render.image_settings.file_format='PNG'
 s.render.image_settings.color_mode='RGBA'

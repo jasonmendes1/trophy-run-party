@@ -5,6 +5,9 @@ from pathlib import Path
 
 scene = bpy.context.scene
 root = Path(bpy.data.filepath).parent.parent
+import sys
+sys.path.insert(0, str(root/'Art'))
+from crew_clearance import pose_limb
 out = root / 'Assets/models/crew/anims'
 clips = dict(grab=21, recoil=24, land=15, lift=42, victory=36)
 scene.render.fps = 30
@@ -14,9 +17,7 @@ def perform(rig, name, clip, t):
     def pose(key, x=0, y=0, z=0, dx=0, dy=0, dz=0):
         b = rig.pose.bones.get(key)
         if b:
-            b.rotation_mode = 'XYZ'
-            b.rotation_euler = tuple(map(radians, (x,y,z)))
-            b.location = (dx,dy,dz)
+            pose_limb(b, name, x, y, z, dx, dy, dz)
 
     def peak(a,b,c):
         if not a<t<c: return 0
@@ -71,6 +72,7 @@ def perform(rig, name, clip, t):
     for i in range(8):
         a=tau*i/8+pi/8
         lift = (52*raise_arms+36*flinch+25*bounce)*(1+.31*sin(2*a+2*tau*t))+75*reach*max(0,-sin(a))
+        lift = min(45, lift)
         pose('Tentacle'+str(i), lift*sin(a), -lift*cos(a), 21*twist+11*wave,dy=-.15*reach)
 
 for name in ['captain','skipper','inky','pinch']:

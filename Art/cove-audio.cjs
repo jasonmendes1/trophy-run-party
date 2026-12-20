@@ -17,14 +17,14 @@ function voice(start, duration, hz, gain, end=hz, noise=0, attack=.003) {
 }
 function bell(t,f,v=1,d=.45){
     voice(t,d,f,v)
-    voice(t,d*.42,f*2.013,v*.32)
-    voice(t,d*.27,f*3.97,v*.15)
+    voice(t,d*.42,f*2.013,v*.17)
+    voice(t,d*.27,f*3.97,v*.03)
     voice(t+.048,d,f*1.003,v*.17)
 }
 function tune(notes,beat=.085,d=.42){
     notes.forEach((f,i)=>bell(i*beat,f,.78,d))
 }
-function save(name,peak=.48){
+function save(name,peak=.22){
     let n=samples.length, max=0
     while(n && samples[n-1]===0)n--
     for(let x of samples)max=Math.max(max,Math.abs(x))
@@ -37,54 +37,68 @@ function save(name,peak=.48){
     fs.writeFileSync(dir+'/'+name+'.wav',b)
     samples.fill(0)
 }
-for(let dice=1;dice<=2;dice++){
-    for(let j=0;j<dice;j++)for(let t=j*.031;t<1.035;t+=.054+.068*t*t+.017*rand()){
-        let f=440+rand()*245+j*330
-        voice(t,.067,f,.68,f*.67,.85,.0006)
-        voice(t+.009,.035,2.4*f,.34,1.9*f,.48,.001)
+// Filtered air and damped wooden impacts. Vary timing and resonance per take.
+function brush(t,d,g,cut=.12){
+    let low=0,base=0
+    for(let i=0;i<d*rate;i++){
+        low+=cut*(2*rand()-1-low)
+        base+=.025*(low-base)
+        samples[Math.round(t*rate)+i]+=g*(low-base)*Math.sin(Math.PI*i/(d*rate))**2
     }
-    save(dice===1?'spin':'double',.37)
 }
-voice(0,.15,290,1,92,.42); tune([784,1175],.057); save('result')
-for(let [i,f] of [392,440,523,494].entries()){
-    voice(0,.174,f*.67,1,f*1.7,.08,.012)
-    voice(.006,.115,f*1.34,.23,f*3.4)
-    save('hop'+i,.21)
-    voice(0,.127,192+i*12,1,68,.65,.001)
-    voice(.009,.068,f,.46,f*.52,.24)
-    save('land'+i,.34)
+function wood(t,f,g){
+    voice(t,.15,f,g,f*.88,.18,.002)
+    voice(t,.083,f*2.37,g*.45,f*2.28,.25,.001)
+    voice(t,.052,f*4.12,g*.17,f*4,.36,.001)
+    brush(t,.047,g*.96,.24)
 }
-tune([1047,1568],.065,.32); save('coin',.34)
-tune([523,659,784,1319]); save('item')
-tune([659,880,988],.096,.31); save('shop',.34)
-tune([392,523],.112,.34); save('turn',.32)
-tune([659,784,988,1319],.12,.62); voice(0,.68,330,.52,660,0,.09); save('heal',.38)
-voice(0,.32,380,1,940); voice(.104,.32,940,.89,280); save('swap')
-voice(0,.48,200,.62,1200); tune([784,988,1175,1568],.066,.22); save('magnet')
-voice(0,.1,420,1,180,.8); bell(.13,1175,.6,.21); save('arm')
-for(let f of [262,392,523])voice(0,.66,f,.53,f*3,.16,.13)
-bell(.33,1047); save('warp')
-voice(0,.57,158,1,32,1.6); voice(.05,.46,300,.5,53,.48); save('trap',.65)
-voice(0,.82,120,1,32,2.7); voice(.096,.66,172,.83,41,1.2); save('mine',.74)
-tune([392,523,659,784,1047,1319,1568],.093,.74)
-for(let [t,f] of [[0,196],[.28,262],[.56,392],[.83,523],[.83,659],[.83,784],[.83,1047]]){
-    bell(t,f,.52,1.12)
-    voice(t,.68,f/2,.45,f/2,0,.024)
+for(let i=0;i<4;i++){
+    for(let count of [1,2]){
+        for(let j=0;j<count;j++){
+            for(let t of [0,.084,.28,.352]){
+                wood(t+rand()*.04+j*.027,250+rand()*152,.33+rand()*.52)
+            }
+        }
+        brush(.34,.44,.85,.07)
+        save((count===1?'dice':'double')+i,.16)
+    }
+    wood(0,152+rand()*46,1)
+    wood(.089+rand()*.03,267+rand()*76,.32)
+    save('settle'+i,.21)
+    brush(0,.15,.8)
+    voice(.013,.18,118+i*8,.76,63,.58,.008)
+    save('land'+i,.115)
+    brush(0,.24,.68,.065)
+    voice(0,.2,165+i*11,.38,288+i*9,.12,.02)
+    save('hop'+i,.098)
+    bell(0,[494,440,523,392][i],.55,.29)
+    bell(.041,659,.28,.31)
+    save('coin'+i,.115)
 }
-for(let i=0;i<9;i++)bell(.78+i*.063,[1568,2093,2637,3136][i%4],.24-i*.019,.49)
-save('trophy',.69)
-voice(0,.17,254,.78,105,.65)
-voice(.07,.18,380,.45,695,.15)
-tune([392,587,784],.112,.51)
-save('chest',.39)
-bell(0,880,.75,.19)
-save('beep',.35)
-samples=new Float64Array(rate*7)
-for(const [i,f] of [392,523,659,784,0,659,784,1047,0,988,880,784,659,784,880,988,1047].entries()){
-    if(!f)continue
-    let t=i*.245,d=i===16?2:.62
-    bell(t,f,.48,d)
-    for(let k=1;k<=5;k++)voice(t,d,f*k/2,.8/k,f*k/2,0,.03)
-    if(i%2===0)voice(t,.32,130,.65,48,.25)
+for(let t=0;t<1;t+=.114+t*.17)wood(t,187+rand()*70,1-t*.58)
+save('spin',.116)
+brush(0,.34,1,.072); save('dash',.11)
+brush(0,.23,1,.31); brush(.04,.68,.65,.19)
+voice(0,.31,136,.5,59,.85); save('sizzle',.18)
+wood(0,168,1); bell(.062,392,.42); save('result')
+wood(0,235,1); save('beep',.14)
+wood(0,152,.72); bell(.06,330,.52); bell(.16,494,.4); save('signal')
+bell(0,262,.6,.46); bell(.08,392,.32,.38); save('turn',.096)
+tune([330,392,494],.12); save('item')
+brush(0,.45,1); tune([392,262],.16); save('swap')
+brush(0,.5,1); tune([220,294,370],.082); save('magnet')
+wood(0,194,1); wood(.116,347,.65); save('arm')
+brush(0,.62,1); tune([196,294,392],.1,.64); save('warp')
+voice(0,.57,158,1,55,1.3); wood(.05,214,.5); save('trap')
+voice(0,.82,120,1,42,1.7); brush(.025,.56,1.3); save('mine',.28)
+wood(0,195,1); tune([294,392,494],.13,.53); save('chest')
+for(let win of [false,true]){
+    const notes=win?[262,330,392,523,494,392,440,523]:[196,294,392,494,587]
+    notes.forEach((f,i)=>{
+        const t=i*.165
+        bell(t,f,.66,.92)
+        voice(t,.68,f/2,.45,f/2,0,.026)
+    })
+    for(let f of (win?[262,330,392]:[196,247,294]))bell((notes.length-1)*.165,f,.36,1.48)
+    save(win?'victory':'trophy',.27)
 }
-save('victory',.65)

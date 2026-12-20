@@ -41,6 +41,7 @@ public sealed class PartyPlayerState : Component
     [Sync(SyncFlags.FromHost)] public bool Running { get; set; }
     [Sync(SyncFlags.FromHost)] public Vector3 Facing { get; set; }
     [Sync(SyncFlags.FromHost)] public float JumpHeight { get; set; }
+    public bool Falling => ArenaPosition.z < 0 && !Eliminated;
     internal float VerticalSpeed, JumpReady;
     internal Vector3 Steering, Impulse;
     internal float InputUntil;
