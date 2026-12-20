@@ -17,7 +17,7 @@ public sealed partial class BoardGameManager
     public void PracticeGame(int index)
     {
         if(!Networking.IsHost || Networking.IsActive || Phase!=TurnPhase.WaitingForPlayers ||
-            !Players.Any() || index<0 || index>4) return;
+            !Players.Any() || index<0 || index>=Challenge.GameCount) return;
         Practice=true;
         Challenge.Start();
         ModeIndex=index;
@@ -30,8 +30,10 @@ public sealed partial class BoardGameManager
     {
         CollapseAt.Clear();
         Drops.Clear();
+        Shots.Clear();
+        Ink.Clear();
         DummySeat=-1;
-        if(Challenge.GameMode is BumperPlatforms && Players.Count()==1)
+        if(Challenge.GameMode is BumperPlatforms or RivalGame && Players.Count()==1)
         {
             var dummy=Seats.First(p=>!p.Occupied);
             DummySeat=dummy.Seat;
@@ -52,8 +54,8 @@ public sealed partial class BoardGameManager
         int y=(Input.Keyboard.Down("a")?1:0)-(Input.Keyboard.Down("d")?1:0);
         int turn=(Input.Keyboard.Down("left")?1:0)-(Input.Keyboard.Down("right")?1:0);
         int key=x*3+y+4+turn*10;
-        bool dash=Challenge.GameMode is BumperPlatforms && (Input.Pressed("Attack1") || Input.Keyboard.Pressed("e"));
-        bool jump=Challenge.GameMode is LavaFloor or CoinRain && Input.Pressed("Jump");
+        bool dash=Challenge.GameMode is BumperPlatforms or RivalGame && (Input.Pressed("Attack1") || Input.Keyboard.Pressed("e"));
+        bool jump=Challenge.GameMode is LavaFloor or CoinRain or RivalGame && Input.Pressed("Jump");
         if(!jump && !dash && previousInput==key && Time.Now<nextInput) return;
         previousInput=key;
         nextInput=Time.Now+.08f;
@@ -71,7 +73,8 @@ public sealed partial class BoardGameManager
         p.Steering=new Vector3(x,y,0).Normal;
         if(x!=0 || y!=0) p.Facing=p.Steering;
         p.InputUntil=Time.Now+.32f;
-        if(jump && Challenge.GameMode is LavaFloor or CoinRain && p.JumpHeight==0 && Time.Now>=p.JumpReady)
+        if(dash && Challenge.GameMode is RivalGame game) game.Act(p);
+        if(jump && Challenge.GameMode is LavaFloor or CoinRain or RivalGame && p.JumpHeight==0 && Time.Now>=p.JumpReady)
         {
             // A 0.7s flight clears one missing tile at normal running speed.
             p.VerticalSpeed=560;

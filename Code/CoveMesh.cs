@@ -63,12 +63,19 @@ internal sealed partial class CoveMesh
         Cone(p+Z*r*.7f,r*.79f,r*.38f,r*.44f,color,6,.86f);
     }
 
-    public enum Layer { Islands, Ship, Surf, Mine, Arena, Lava, Void, Platform, Slab, Bronze, Silver, GoldCoin, Warning }
+    public enum Layer { Islands, Ship, Surf, Mine, Arena, Lava, Void, Platform, Slab, Bronze, Silver, GoldCoin, Warning, Track, Hurdle, Gate, Rival, Reef, Furnace, Crown }
 
-    public Model Build(Material material,Layer layer)
+    public Model Build(Material material,Layer layer,RivalMode mode=RivalMode.Broadside)
     {
         switch(layer)
         {
+            case Layer.Track: scale=1; Racetrack(); FinishLines(); break;
+            case Layer.Reef: scale=1; ReefCourse(); FinishLines(); break;
+            case Layer.Furnace: scale=1; FurnaceCourse(); FinishLines(); break;
+            case Layer.Rival: RivalStage(mode); break;
+            case Layer.Crown: scale=1; CrownModel(); break;
+            case Layer.Hurdle: scale=1; Hurdle(); break;
+            case Layer.Gate: scale=1; SpeedGate(); break;
             case Layer.Lava: scale=1; HazardPit(true); break;
             case Layer.Void: scale=1; HazardPit(false); break;
             case Layer.Platform: scale=1; Platform(); break;
@@ -86,7 +93,8 @@ internal sealed partial class CoveMesh
         }
         var mesh=new Mesh(material);
         mesh.CreateVertexBuffer(vertices.Count,vertices);
-        if (layer is Layer.Mine)
+        if(layer is Layer.Track or Layer.Reef or Layer.Furnace) mesh.Bounds=new BBox(new(-3300,-8000,-200),new Vector3(13500,8000,1000));
+        else if (layer is Layer.Mine)
             mesh.Bounds=new BBox(new Vector3(-35,-35,-1),new Vector3(35,35,64));
         else mesh.Bounds=new BBox(new(-8500,-8500,-200),new Vector3(8500,8500,1000));
         return Model.Builder.AddMesh(mesh).Create();

@@ -14,12 +14,18 @@
         @if(arcade && !Networking.IsActive)
         {
             <div class="deck arcade">
-                <div class="kicker">MINIGAME PRACTICE</div>
-                @for(int i=0;i<Games.Length;i++)
+                <div class="setting">
+                    <div class="return" onclick=@(()=>page=(page+2)%3)>‹ Prev</div>
+                    <div class="kicker">@(page==0?"CLASSICS":page==1?"PVP ARENA":"PVP + RACES")</div>
+                    <div class="return" onclick=@(()=>page=(page+1)%3)>Next ›</div>
+                </div>
+                @for(int i=page*5;i<System.Math.Min(M.Challenge.GameCount,page*5+5);i++)
                 {
                     int game=i;
+                    var info=M.Challenge.GameAt(i);
+                    var icon=info is RivalGame rival?rival.Icon:Games[i].Icon;
                     <div class="launch" onclick=@(()=>Practice(game))>
-                        <img src="@($"/ui/{Games[i].Icon}.png")"/><div>@Games[i].Title</div><div class="chev">›</div>
+                        <img src="@($"/ui/{icon}.png")"/><div>@info.Name</div><div class="chev">›</div>
                     </div>
                 }
                 <div class="return" onclick=@(()=>arcade=false)>← Back to lobby</div>
@@ -133,6 +139,7 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
 
 @code {
     public BoardGameManager M {get;set;}
+    int page=1;
     bool arcade,help,confirm;
     void BackToHarbor() => Game.ChangeScene("scenes/harbor.scene");
     protected override void OnAfterTreeRender(bool firstTime)
@@ -156,7 +163,6 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
     }
     void Practice(int game)
     {
-        arcade=false;
         M.PracticeGame(game);
     }
     void Exit()
@@ -171,7 +177,8 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
         if(M==null) return;
         if(last!=M.Phase)
         {
-            if(last==TurnPhase.WaitingForPlayers || M.Ceremony) help=confirm=arcade=false;
+            if(last==TurnPhase.WaitingForPlayers || M.Ceremony) help=confirm=false;
+            if(M.Ceremony || Networking.IsActive) arcade=false;
             last=M.Phase;
         }
         if(M.Phase!=TurnPhase.WaitingForPlayers && !M.Ceremony && Input.Keyboard.Pressed("m")) Toggle();
@@ -180,6 +187,7 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
     {
         if(M?.Seats==null)return 0;
         int hash=System.HashCode.Combine(M.Phase,M.TotalRounds,M.MenuOpen,arcade,help,confirm,Networking.IsActive,Networking.IsHost);
+        hash=System.HashCode.Combine(hash,page);
         foreach(var p in M.Players) hash=System.HashCode.Combine(hash,p.PlayerId,p.Character,p.ColorTint,p.DisplayName);
         return hash;
     }

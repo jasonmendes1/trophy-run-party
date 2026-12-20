@@ -34,7 +34,7 @@ public sealed partial class BoardView
         bool lava=playing && match.Challenge.GameMode is LavaFloor;
         bool bumper=playing && match.Challenge.GameMode is BumperPlatforms;
         bool coins=playing && match.Challenge.GameMode is CoinRain;
-        arena.Enabled=match.InArena && !lava && !bumper;
+        arena.Enabled=match.InArena && !lava && !bumper && !(playing && match.Challenge.GameMode is RivalGame);
         if(lava || bumper)
         {
             var model=Asset(lava?CoveMesh.Layer.Lava:CoveMesh.Layer.Void);

@@ -15,7 +15,8 @@ public sealed class PartyMatchController
     public PartyMatchController(BoardGameManager match)
     {
         this.match=match;
-        games=new IMinigame[]{new SignalRush(match),new FuseWatch(match),new LavaFloor(match),new CoinRain(match),new BumperPlatforms(match)};
+        games=new IMinigame[]{new SignalRush(match),new FuseWatch(match),new LavaFloor(match),new CoinRain(match),new BumperPlatforms(match)}
+            .Concat(Enum.GetValues<RivalMode>().Select(mode=>new RivalGame(match,mode))).ToArray();
     }
 
     public IMinigame GameMode => games[match.ModeIndex];

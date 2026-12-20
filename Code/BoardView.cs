@@ -124,7 +124,7 @@ public sealed partial class BoardView : Component
     void Animate(SkinnedModelRenderer pawn, PartyPlayerState player)
     {
         var phase = player.IsTurnActive ? match.Phase : TurnPhase.WaitingForPlayers;
-        if(match.InArena && !OnPodium && match.ActionMode && player.Running) phase=TurnPhase.Moving;
+        if(match.InArena && !OnPodium && match.ActionMode && player.Running && match.Challenge.GameMode is not RivalGame { Mode:RivalMode.Gates }) phase=TurnPhase.Moving;
         var clip = phase switch
         {
             TurnPhase.Rolling => "roll",
@@ -241,6 +241,8 @@ public sealed partial class BoardView : Component
                 var delta=Spot(p,match.Destination)-Spot(p,p.CurrentTileIndex);
                 facing=Rotation.LookAt(delta.WithZ(0).Normal)*Rotation.FromPitch(-12);
             }
+            if(action && match.Challenge.GameMode is RivalGame { Mode:RivalMode.Gates })
+                facing=Rotation.From(-6,35+p.Facing.y*22,-p.Facing.y*16);
             pawn.WorldRotation=Rotation.Slerp(pawn.WorldRotation,facing,1-MathF.Exp(-Time.Delta*16));
             var pos = Spot(p,p.CurrentTileIndex);
             if (walking) pos = Vector3.Lerp(pos,Spot(p,match.Destination),progress);
@@ -254,6 +256,7 @@ public sealed partial class BoardView : Component
             }
             if(OnPodium) pos=Stage(p,pedestal,pawn);
             float jumpHeight=action ? p.JumpHeight : 0;
+            if(action && match.Challenge.GameMode is RivalGame { Mode:RivalMode.Gates }) jumpHeight+=6;
             if(grabLanes.TryGetValue(p.Seat,out var grab))
                 jumpHeight+=AnimateGrab(grab,p,pawn,pos);
             pawn.WorldPosition = pos + Vector3.Up*((OnPodium ? 0 : 1) + jumpHeight - model.Bounds.Mins.z*scale)
@@ -284,6 +287,7 @@ public sealed partial class BoardView : Component
             float range=match.Survival?1480:1190;
             ViewCamera.WorldPosition=ArenaCenter+Vector3.Up*65-ViewCamera.WorldRotation.Forward*range;
         }
+        RivalScene();
         ShowFinale();
         UpdateItems();
         if(match.Phase==TurnPhase.TrophyReward && match.CurrentPlayer!=null)

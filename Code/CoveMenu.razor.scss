@@ -41,6 +41,8 @@ CoveMenu {
     .return:hover { color:#ffdf60; }
     .arcade { gap:10px; padding:19px 25px; }
     .arcade .launch { height:60px; font-size:24px; }
+    .arcade .setting .return { padding:5px 12px; font-size:19px; background-color:#203e69; }
+    .arcade .setting .kicker { justify-content:center; }
     .arcade img { width:46px; height:46px; }
     .roster { width:100%; flex-wrap:wrap; }
     .member { width:50%; justify-content:flex-start; font-size:19px; gap:6px; }

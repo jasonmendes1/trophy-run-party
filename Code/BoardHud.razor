@@ -45,7 +45,7 @@
                     <div class="name">@p.DisplayName</div>
                     @if (M.InArena)
                     {
-                        <div class="eyebrow">@(M.Survival ? p.Eliminated ? "OUT" : "IN PLAY" : $"{p.Points} PTS")</div>
+                        <div class="eyebrow">@(M.Survival ? p.Eliminated ? "OUT" : "IN PLAY" : M.Challenge.GameMode is RivalGame raceCard ? raceCard.Progress(p) : $"{p.Points} PTS")</div>
                         @if(scored)
                         {
                             <div class="delta">@(p.LastDelta>=0 ? $"+{p.LastDelta}" : "−1")</div>
@@ -67,16 +67,22 @@
     @if (M.ChallengeVisible && M.Challenge!=null)
     {
         var mode=M.Challenge.GameMode;
+        var theme=mode is RivalGame themed ? themed.Mode.ToString().ToLowerInvariant() : "";
         var me=M.LocalPlayer;
         var locked=me!=null && me.AnsweredBeat==M.Beat;
         @if (M.Phase==TurnPhase.ActiveMatch && M.ActionMode)
         {
-            <div class="clock challenge">
+            <div class="clock challenge @theme">
                 <div class="eyebrow">@mode.Name</div>
                 <div class="count">@($"{Seconds(mode.Duration)}s")</div>
             </div>
-            <div class="playhint">
+            <div class="playhint @theme">
                 @if (me==null || me.Eliminated) { <div>Spectating</div> }
+                else if (mode is RivalGame rivals)
+                {
+                    <img class="hinticon" src="@($"/ui/{rivals.Icon}.png")"/>
+                    <div>@rivals.Hint(me)</div>
+                }
                 else if (mode is BumperPlatforms)
                 {
                     <div>@(me.DashReady>Time.Now ? $"Dash in {me.DashReady-Time.Now:0.0}s" : "WASD    ·    E / Click to dash")</div>
@@ -128,8 +134,13 @@
                         var distance=(i-position+games*4.5f)%games-games*.5f;
                         var picked=reveal>=0 && i==M.ModeIndex;
                         <div class="ticket @(picked ? "chosen" : "")" style="@TicketStyle(distance,reveal,picked)">
-                            <div class="artwork @(game is FuseWatch ? "fuse" : game is LavaFloor ? "lava" : game is CoinRain ? "rain" : game is BumperPlatforms ? "bumper" : "")">
-                                @if(game is SignalRush)
+                            <div class="artwork @(game is FuseWatch ? "fuse" : game is LavaFloor ? "lava" : game is CoinRain ? "rain" : game is BumperPlatforms ? "bumper" : game is RivalGame ticket ? ticket.Mode.ToString().ToLowerInvariant() : "")">
+                                @if(game is RivalGame entry)
+                                {
+                                    <img class="emblem" src="@($"/ui/{entry.Icon}.png")"/>
+                                    <div class="tag">@(entry.Race ? "RACE" : "PVP")</div>
+                                }
+                                else if(game is SignalRush)
                                 {
                                     <div class="arrows">← ↑ ↓ →</div>
                                     <img class="runner" src="/ui/crew/skipper.png"/>
@@ -178,17 +189,17 @@
         }
         else
         {
-            <div class="challenge @(M.Phase==TurnPhase.ResultsScreen ? "results" : "")">
+            <div class="challenge @theme @(M.Phase==TurnPhase.ResultsScreen ? "results" : "")">
                 @if (M.Phase==TurnPhase.IntroCountdown)
                 {
                     <div class="eyebrow">@mode.Name</div>
                     <div class="title">@mode.Goal</div>
-                    <div>@(M.ActionMode ? $"{mode.Controls}  ·  ← → Turn" : mode.Controls)</div>
+                    <div>@(M.ActionMode && mode is not RivalGame ? $"{mode.Controls}  ·  ← → Turn" : mode.Controls)</div>
                     <div class="arrow" style="@Pop(M.Elapsed%1)">@Seconds(PartyMatchController.Countdown)</div>
                 }
                 else if (M.Phase==TurnPhase.MatchEnded)
                 {
-                    <div class="title">@(M.Survival ? "Last stand!" : "Time's up!")</div>
+                    <div class="title">@(mode is RivalGame { Race:true } ? "Finish!" : M.Survival ? "Last stand!" : "Time's up!")</div>
                 }
                 else
                 {
@@ -199,7 +210,7 @@
                         var age=M.Elapsed-.08f*(M.Players.Count()-p.Placement);
                         <div class="standing @(p.Placement==1 && p.Prize>0 ? "champion" : "")" style="@Reveal(age)">
                             <div class="name">@($"#{p.Placement}  {p.DisplayName}")</div>
-                            <div>@(M.Survival ? $"{p.Points/1000f:0.0}s" : $"{p.Points} pts")</div>
+                            <div>@(M.Survival ? $"{p.Points/1000f:0.0}s" : mode is RivalGame raceResult ? raceResult.Progress(p) : $"{p.Points} pts")</div>
                             <div class="price"><img src="/ui/items/coin.png"/>@($"+{(int)(p.Prize*System.Math.Clamp((age-.15f)*2,0,1))}")</div>
                         </div>
                     }
