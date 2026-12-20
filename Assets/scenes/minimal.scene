@@ -553,6 +553,42 @@
           "OnComponentFixedUpdate": null,
           "OnComponentStart": null,
           "OnComponentUpdate": null
+        },
+        {
+          "__type": "PlayerGrabber",
+          "__guid": "17cb8a43-415c-45b6-ab02-86a9ac4229d3",
+          "__enabled": true,
+          "Flags": 0,
+          "AllowEKey": true,
+          "AllowProps": true,
+          "BreakDistance": 132,
+          "CarryDistance": 76,
+          "Damping": 3,
+          "EnabledInCurrentMode": true,
+          "GrabAction": "Attack2",
+          "GrabbedMoveSpeedMultiplier": 0.55,
+          "GrabCooldown": 0.6,
+          "GrabRadius": 46,
+          "GrabRange": 88,
+          "GrabStartSound": null,
+          "MaxHoldDuration": 2.5,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "OnGrabBreak": null,
+          "OnGrabStart": null,
+          "OnPropGrabbed": null,
+          "PopImpulse": 205,
+          "PopSound": null,
+          "PropTag": "grabbable",
+          "RestDistance": 60,
+          "SpringStrength": 22,
+          "StrugglePresses": 4,
+          "StruggleSound": null,
+          "ThrowSpeed": 440
         }
       ],
       "Children": [
@@ -906,7 +942,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/start.sprite",
+                      "Sprite": {
+                        "Id": "71d816b5-b380-4082-8ccb-d08f04a5531c",
+                        "Path": "ui/spaces/start.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -1231,7 +1270,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -1556,7 +1598,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/gift.sprite",
+                      "Sprite": {
+                        "Id": "46a35845-5e81-43d8-b323-173e3c804c60",
+                        "Path": "ui/spaces/gift.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -1881,7 +1926,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/event.sprite",
+                      "Sprite": {
+                        "Id": "fdfbda44-9e73-4964-8f7b-9acc1df7e318",
+                        "Path": "ui/spaces/event.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -2212,7 +2260,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -2537,7 +2588,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/loss3.sprite",
+                      "Sprite": {
+                        "Id": "7ed667ce-4f89-42c9-8efa-0d82769b191a",
+                        "Path": "ui/spaces/loss3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -2862,7 +2916,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/lucky.sprite",
+                      "Sprite": {
+                        "Id": "b8fda78b-bf33-4b00-baeb-2bf6da594b54",
+                        "Path": "ui/spaces/lucky.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -3187,7 +3244,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/gift.sprite",
+                      "Sprite": {
+                        "Id": "46a35845-5e81-43d8-b323-173e3c804c60",
+                        "Path": "ui/spaces/gift.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -3512,7 +3572,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/bank.sprite",
+                      "Sprite": {
+                        "Id": "8f4f537e-631b-41ca-9eb0-fe22f1a32383",
+                        "Path": "ui/spaces/bank.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -3837,7 +3900,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/curse.sprite",
+                      "Sprite": {
+                        "Id": "19c68ff9-ce52-4288-abea-5c730fefda8b",
+                        "Path": "ui/spaces/curse.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -4162,7 +4228,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/battle.sprite",
+                      "Sprite": {
+                        "Id": "e8d45015-b183-424f-9c71-51cd7f842f3e",
+                        "Path": "ui/spaces/battle.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -4487,7 +4556,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -4812,7 +4884,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/ally.sprite",
+                      "Sprite": {
+                        "Id": "eb3388c8-4537-4bcc-8854-2f38d3a581ac",
+                        "Path": "ui/spaces/ally.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -5137,7 +5212,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/loss3.sprite",
+                      "Sprite": {
+                        "Id": "7ed667ce-4f89-42c9-8efa-0d82769b191a",
+                        "Path": "ui/spaces/loss3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -5462,7 +5540,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -5787,7 +5868,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/gift.sprite",
+                      "Sprite": {
+                        "Id": "46a35845-5e81-43d8-b323-173e3c804c60",
+                        "Path": "ui/spaces/gift.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -6112,7 +6196,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/swap.sprite",
+                      "Sprite": {
+                        "Id": "45db8435-8f74-42de-a88f-60614ae45a0d",
+                        "Path": "ui/spaces/swap.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -6437,7 +6524,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -6762,7 +6852,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/star.sprite",
+                      "Sprite": {
+                        "Id": "bb8beb16-37cc-406b-aa8f-a763e7c80b8e",
+                        "Path": "ui/spaces/star.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -7087,7 +7180,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -7412,7 +7508,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/gift.sprite",
+                      "Sprite": {
+                        "Id": "46a35845-5e81-43d8-b323-173e3c804c60",
+                        "Path": "ui/spaces/gift.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -7737,7 +7836,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/duel.sprite",
+                      "Sprite": {
+                        "Id": "f9a8a8ab-ceea-4ac7-854c-f61be8a6ff61",
+                        "Path": "ui/spaces/duel.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -8062,7 +8164,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/loss3.sprite",
+                      "Sprite": {
+                        "Id": "7ed667ce-4f89-42c9-8efa-0d82769b191a",
+                        "Path": "ui/spaces/loss3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -8393,7 +8498,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -8718,7 +8826,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/gift.sprite",
+                      "Sprite": {
+                        "Id": "46a35845-5e81-43d8-b323-173e3c804c60",
+                        "Path": "ui/spaces/gift.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -9043,7 +9154,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/lucky.sprite",
+                      "Sprite": {
+                        "Id": "b8fda78b-bf33-4b00-baeb-2bf6da594b54",
+                        "Path": "ui/spaces/lucky.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -9368,7 +9482,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/bank.sprite",
+                      "Sprite": {
+                        "Id": "8f4f537e-631b-41ca-9eb0-fe22f1a32383",
+                        "Path": "ui/spaces/bank.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -9693,7 +9810,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/loss3.sprite",
+                      "Sprite": {
+                        "Id": "7ed667ce-4f89-42c9-8efa-0d82769b191a",
+                        "Path": "ui/spaces/loss3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -10018,7 +10138,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/event.sprite",
+                      "Sprite": {
+                        "Id": "fdfbda44-9e73-4964-8f7b-9acc1df7e318",
+                        "Path": "ui/spaces/event.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -10343,7 +10466,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/battle.sprite",
+                      "Sprite": {
+                        "Id": "e8d45015-b183-424f-9c71-51cd7f842f3e",
+                        "Path": "ui/spaces/battle.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -10668,7 +10794,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/ally.sprite",
+                      "Sprite": {
+                        "Id": "eb3388c8-4537-4bcc-8854-2f38d3a581ac",
+                        "Path": "ui/spaces/ally.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -10993,7 +11122,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -11318,7 +11450,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/warp.sprite",
+                      "Sprite": {
+                        "Id": "877365f6-49f2-4c61-a98f-86ce381dcec0",
+                        "Path": "ui/spaces/warp.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -11643,7 +11778,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/swap.sprite",
+                      "Sprite": {
+                        "Id": "45db8435-8f74-42de-a88f-60614ae45a0d",
+                        "Path": "ui/spaces/swap.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -11968,7 +12106,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/gift.sprite",
+                      "Sprite": {
+                        "Id": "46a35845-5e81-43d8-b323-173e3c804c60",
+                        "Path": "ui/spaces/gift.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -12293,7 +12434,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/curse.sprite",
+                      "Sprite": {
+                        "Id": "19c68ff9-ce52-4288-abea-5c730fefda8b",
+                        "Path": "ui/spaces/curse.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -12618,7 +12762,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/loss3.sprite",
+                      "Sprite": {
+                        "Id": "7ed667ce-4f89-42c9-8efa-0d82769b191a",
+                        "Path": "ui/spaces/loss3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -12943,7 +13090,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -13268,7 +13418,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -13593,7 +13746,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/gift.sprite",
+                      "Sprite": {
+                        "Id": "46a35845-5e81-43d8-b323-173e3c804c60",
+                        "Path": "ui/spaces/gift.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -13918,7 +14074,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/ally.sprite",
+                      "Sprite": {
+                        "Id": "eb3388c8-4537-4bcc-8854-2f38d3a581ac",
+                        "Path": "ui/spaces/ally.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -14243,7 +14402,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/event.sprite",
+                      "Sprite": {
+                        "Id": "fdfbda44-9e73-4964-8f7b-9acc1df7e318",
+                        "Path": "ui/spaces/event.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -14568,7 +14730,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -14893,7 +15058,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/loss3.sprite",
+                      "Sprite": {
+                        "Id": "7ed667ce-4f89-42c9-8efa-0d82769b191a",
+                        "Path": "ui/spaces/loss3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -15218,7 +15386,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/bank.sprite",
+                      "Sprite": {
+                        "Id": "8f4f537e-631b-41ca-9eb0-fe22f1a32383",
+                        "Path": "ui/spaces/bank.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -15543,7 +15714,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/lucky.sprite",
+                      "Sprite": {
+                        "Id": "b8fda78b-bf33-4b00-baeb-2bf6da594b54",
+                        "Path": "ui/spaces/lucky.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -15868,7 +16042,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/gift.sprite",
+                      "Sprite": {
+                        "Id": "46a35845-5e81-43d8-b323-173e3c804c60",
+                        "Path": "ui/spaces/gift.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -16193,7 +16370,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -16518,7 +16698,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/warp.sprite",
+                      "Sprite": {
+                        "Id": "877365f6-49f2-4c61-a98f-86ce381dcec0",
+                        "Path": "ui/spaces/warp.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -16843,7 +17026,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/curse.sprite",
+                      "Sprite": {
+                        "Id": "19c68ff9-ce52-4288-abea-5c730fefda8b",
+                        "Path": "ui/spaces/curse.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -17168,7 +17354,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -17493,7 +17682,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/duel.sprite",
+                      "Sprite": {
+                        "Id": "f9a8a8ab-ceea-4ac7-854c-f61be8a6ff61",
+                        "Path": "ui/spaces/duel.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -17818,7 +18010,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/gift.sprite",
+                      "Sprite": {
+                        "Id": "46a35845-5e81-43d8-b323-173e3c804c60",
+                        "Path": "ui/spaces/gift.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -18143,7 +18338,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -18468,7 +18666,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/lucky.sprite",
+                      "Sprite": {
+                        "Id": "b8fda78b-bf33-4b00-baeb-2bf6da594b54",
+                        "Path": "ui/spaces/lucky.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -18793,7 +18994,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/event.sprite",
+                      "Sprite": {
+                        "Id": "fdfbda44-9e73-4964-8f7b-9acc1df7e318",
+                        "Path": "ui/spaces/event.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -19118,7 +19322,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/loss3.sprite",
+                      "Sprite": {
+                        "Id": "7ed667ce-4f89-42c9-8efa-0d82769b191a",
+                        "Path": "ui/spaces/loss3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -19443,7 +19650,10 @@
                       },
                       "Shadows": false,
                       "Size": "98,98",
-                      "Sprite": "ui/spaces/gain3.sprite",
+                      "Sprite": {
+                        "Id": "828329c1-031c-43cf-be52-9a5a21917a67",
+                        "Path": "ui/spaces/gain3.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }
@@ -19768,7 +19978,10 @@
                       },
                       "Shadows": false,
                       "Size": "76,76",
-                      "Sprite": "ui/spaces/grave.sprite",
+                      "Sprite": {
+                        "Id": "bd8c8914-f7db-4a06-beda-d1525c7d4db0",
+                        "Path": "ui/spaces/grave.sprite"
+                      },
                       "StartingAnimationName": "Default",
                       "TextureFilter": "Bilinear"
                     }

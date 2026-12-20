@@ -10,6 +10,8 @@ sys.path.insert(0, str(root/'Art'))
 from crew_clearance import pose_limb
 out = root / 'Assets/models/crew/anims'
 clips = dict(grab=21, recoil=24, land=15, lift=42, victory=36)
+sports = '--sports' in sys.argv
+if sports: clips=dict(shove=15, glide=42, drive=30, fall=9)
 scene.render.fps = 30
 scene.frame_start = 1
 
@@ -26,6 +28,24 @@ def perform(rig, name, clip, t):
 
     for bone in rig.pose.bones: pose(bone.name)
     reach = flinch = raise_arms = twist = bounce = dip = shake = 0
+    if clip=='shove':
+        dip = peak(0,.18,.46)+.45*peak(.58,.8,1)
+        flinch = .52*peak(0,.17,.34)
+        reach = 1.12*peak(.16,.39,.94)
+        bounce = .18*peak(.22,.44,.7)
+    if clip=='fall':
+        knock=peak(0,.37,1)**.55
+        dip=.35*peak(.58,.8,1)
+        flinch=.74*knock
+        twist=.26*sin(t*tau)
+    if clip=='glide':
+        dip=.62+.18*sin(t*tau)
+        twist=.32*cos(t*tau)
+        bounce=.14*(1+sin(t*tau))
+    if clip=='drive':
+        dip=.84+.08*cos(t*tau*2)
+        twist=.13*sin(t*tau)
+        reach=.76
     if clip=='grab':
         reach = peak(0,.24,.63)
         raise_arms = peak(.23,.53,1)
@@ -57,6 +77,10 @@ def perform(rig, name, clip, t):
     pose('Scarf',25*reach,25*wave+34*flinch)
     pose('Plume',22*wave-29*flinch,21*twist)
     pose('Snorkel',14*dip,18*wave+24*shake)
+    if clip=='fall':
+        pose('Hips',x=-76*knock,dy=.23*knock,dz=.43*knock)
+        pose('Body',x=6*knock)
+        pose('Head',x=13*knock,z=9*twist)
     for k,side in [(-1,'L'),(1,'R')]:
         pose('Foot'+side, -24*bounce+16*k*twist,dy=.08*k*twist,dz=.07*bounce)
         if name=='pinch':
@@ -69,11 +93,18 @@ def perform(rig, name, clip, t):
         else:
             pose('Arm'+side,-86*reach-147*raise_arms-58*flinch+17*k*wave,
                  -k*(14+28*dip+44*flinch+19*raise_arms),-k*26*reach)
+        if clip=='glide':
+            pose('Arm'+side, -8+9*k*twist,-k*(82+6*sin(t*tau)),0,dx=.12*k)
+            pose('Foot'+side, -33,dy=.26,dz=.07*k*twist)
+        if clip=='shove':
+            pose('Arm'+side, (43 if name=='pinch' else -82)*reach+22*flinch,
+                 k*(-17-16*dip),-k*14*reach,dx=-k*(.19 if name=='pinch' else .42)*reach,dy=-.32*reach)
     for i in range(8):
         a=tau*i/8+pi/8
         lift = (52*raise_arms+36*flinch+25*bounce)*(1+.31*sin(2*a+2*tau*t))+75*reach*max(0,-sin(a))
+        if clip=='glide': lift=24+14*sin(t*tau+a)
         lift = min(45, lift)
-        pose('Tentacle'+str(i), lift*sin(a), -lift*cos(a), 21*twist+11*wave,dy=-.15*reach)
+        pose('Tentacle'+str(i), lift*sin(a), -lift*cos(a), 21*twist+11*wave,dy=(-.41 if clip=='shove' else -.15)*reach)
 
 for name in ['captain','skipper','inky','pinch']:
     rig = scene.objects[name].parent
@@ -104,4 +135,4 @@ for name in ['captain','skipper','inky','pinch']:
     rig.name=original
     rig.location=position
 scene.frame_set(1)
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'Art/CrewReactions.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(root/('Art/CrewSports.blend' if sports else 'Art/CrewReactions.blend')))

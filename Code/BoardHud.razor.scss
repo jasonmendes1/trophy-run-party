@@ -180,3 +180,35 @@ BoardHud {
     .artwork.gates { background-color:#066887; }
     .artwork.barrage { background-color:#a33424; }
 }
+BoardHud {
+    .hull { margin-top:4px; gap:3px; padding:3px; background-color:#061328; border-radius:5px; }
+    .hull .hp { width:27px; height:7px; background-color:#374761; border-radius:2px; }
+    .hull .healthy { background-color:#49ed94; }
+    .hull .critical { background-color:#ff5442; }
+}
+BoardHud {
+    .playhint.barrage { left:30px; bottom:28px; font-size:17px; padding:9px 14px; gap:8px; }
+    .turboRush { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+    .kartSlot {
+        position:absolute; left:36px; top:190px; width:156px; padding:9px 10px 11px;
+        flex-direction:column; align-items:center; gap:7px; color:#ffe49b;
+        background-color:#101d35f7; border:4px solid #e6a246; border-radius:28px;
+        box-shadow:0px 6px 0px #622e22; font-size:17px; font-weight:900;
+    }
+    .kartLabel { height:24px; align-items:center; letter-spacing:1px; }
+    .kartWindow {
+        width:112px; height:112px; align-items:center; justify-content:center; overflow:hidden; background-color:#082439;
+        border:4px solid #49718a; border-radius:52px;
+    }
+    .kartClip { position:relative; flex-direction:column; align-items:center; width:104px; height:104px; flex-shrink:0; overflow:hidden; border-radius:52px; }
+    .kartArt { flex-shrink:0; width:94px; height:94px; margin:5px; }
+    .vacant .kartArt { opacity:0.42; }
+    .kartKey {
+        width:122px; height:32px; align-items:center; justify-content:center; padding:4px; background-color:#243958;
+        border-radius:13px; font-size:15px; color:#bfdbeb;
+    }
+    .rolling .kartWindow { border-color:#ffa23b; background-color:#653447; }
+    .loaded .kartWindow { border-color:#fff0a5; background-color:#106883; box-shadow:0 0 15px #48f4ffa6; }
+    .loaded .kartKey { color:#291d26; background-color:#ffce55; font-size:18px; }
+    .loaded.kartSlot { border-color:#ffe888; }
+}

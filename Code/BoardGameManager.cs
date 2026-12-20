@@ -30,6 +30,8 @@ public sealed partial class BoardGameManager : Component
     public const float StepDuration = .72f;
     public const float TossStart=.49f, TossTime=1.15f, RollDuration=TossStart+TossTime+.77f;
 
+    internal PlayerGrabber Grabber => GetComponent<PlayerGrabber>(true);
+
     protected override void OnStart()
     {
         Challenge = new PartyMatchController(this);
@@ -43,6 +45,7 @@ public sealed partial class BoardGameManager : Component
         foreach ( var p in Players.ToArray() )
         {
             if ( Connection.All.Any( c => c.Id == p.PlayerId ) ) continue;
+            p.ClearGrab();
             p.PlayerId = Guid.Empty;
             if ( p.IsTurnActive && Phase!=TurnPhase.Battle ) Advance( p );
         }
@@ -120,6 +123,8 @@ public sealed partial class BoardGameManager : Component
 
     void Enter( TurnPhase next )
     {
+        if(Phase==TurnPhase.ActiveMatch && Challenge?.GameMode is RivalGame { Mode:RivalMode.Hurdles })
+            foreach(var p in Seats) p.ClearGrab();
         Started = Time.Now;
         Phase = next;
         switch (next)
@@ -130,7 +135,6 @@ public sealed partial class BoardGameManager : Component
                 PlayCue("settle",TossStart+TossTime);
                 break;
             case TurnPhase.AtChest: PlayCue("chest"); break;
-            case TurnPhase.Finished: PlayCue("victory"); break;
         }
     }
 
@@ -256,9 +260,15 @@ public sealed partial class BoardGameManager : Component
         else Begin( next );
     }
 
+    readonly MusicManager music = new();
+    protected override void OnDisabled() => music.Stop();
+
     protected override void OnUpdate()
     {
+        music.Update(this);
         if(MenuOpen && (Ceremony || Phase==TurnPhase.WaitingForPlayers)) CloseGameMenu();
+        UpdateJettyLook();
+        UpdateKartLook();
         if(MenuOpen && !Networking.IsActive) return;
         if(!MenuOpen) ReadChallengeInput();
         if(!MenuOpen && Phase==TurnPhase.Battle && Beat>0 && Fighting)

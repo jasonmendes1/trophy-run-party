@@ -22,13 +22,12 @@ public sealed partial class BoardView
     void RivalScene()
     {
         rivalUsed=0;
+        if(!match.InArena || match.Challenge.GameMode is not RivalGame { Mode:RivalMode.Ink }) Array.Clear(inkOwners);
         if(match.InArena && !OnPodium && match.Challenge.GameMode is RivalGame game)
         {
             if(game.Race) TrackView(game);
             else DuelView(game);
-            foreach(var p in match.Combatants)
-                Disc(p.ArenaPosition+Vector3.Up*4,68,p.ColorTint);
-            foreach(var shot in match.Shots)
+            if(!game.Race) foreach(var shot in match.Shots)
             {
                 var at=shot.At(Time.Now);
                 if(game.Mode==RivalMode.Mines)
@@ -60,62 +59,88 @@ public sealed partial class BoardView
             for(int i=0;i<match.Ink.Count;i++)
             {
                 var seat=match.Ink[i];
-                var tint=seat<0 ? new Color(.94f,.87f,.73f):match.Seats[seat].ColorTint;
-                Place(board.Deck,RivalGame.Cell(i)+up,tint,new Vector3(92,92,5)/board.Deck.Bounds.Size);
+                var tint=seat<0 ? BlankInkTile:InkPaint(match.Seats[seat]);
+                PaintTile(i,seat,tint);
+            }
+            foreach(var p in match.Combatants)
+            {
+                var feet=p.ArenaPosition+up*8;
+                Disc(feet,86,new Color(.012f,.005f,.023f),2);
+                Disc(feet+up*2,72,InkPaint(p),2);
             }
         }
-        if(mode is RivalMode.Hill or RivalMode.Pearl)
+        if(mode==RivalMode.Pearl) FishingView();
+        if(mode==RivalMode.Hill)
         {
-            var point=mode==RivalMode.Hill?match.Objective:RivalGame.Vault;
-            float size=mode==RivalMode.Hill?230:180;
+            var point=match.Objective;
+            float size=230;
             Disc(point+up*2,size,gold);
             Disc(point+up*3,size-22,new Color(.08f,.32f,.5f));
             for(int i=0;i<8;i++)
                 Disc(point+up*6+Rotation.FromYaw(Time.Now*53+i*45)*Vector3.Forward*(size*.46f),13,Color.White,10);
         }
-        if(mode is not (RivalMode.Crown or RivalMode.Fuse or RivalMode.Pearl)) return;
+        if(mode is not (RivalMode.Crown or RivalMode.Fuse)) return;
         var owner=match.Combatants.FirstOrDefault(p=>p.Seat==match.Carrier);
+        if(mode==RivalMode.Fuse){ShowLarva(owner);return;}
         var at=(owner==null?match.Objective+up*48:owner.ArenaPosition+up*(110+owner.JumpHeight))+up*MathF.Sin(Time.Now*5)*6;
-        if(mode==RivalMode.Pearl)
-        {
-            Disc(at,43,new Color(.63f,1,1),43);
-            Disc(at+new Vector3(-11,7,14),11,Color.White,11);
-        }
-        else if(mode==RivalMode.Crown)
-        {
-            Place(Asset(CoveMesh.Layer.Crown),at,Color.White,Vector3.One).WorldRotation=Rotation.FromYaw(Time.Now*110);
-        }
-        else
-        {
-            float pulse=1+.16f*MathF.Sin(Time.Now*(match.Detonate-Time.Now<2?21:8));
-            Place(mineModel,at,new Color(2,.3f,.16f),Vector3.One*52*pulse/mineModel.Bounds.Size.z);
-        }
+        Place(Asset(CoveMesh.Layer.Crown),at,Color.White,Vector3.One).WorldRotation=Rotation.FromYaw(Time.Now*110);
     }
 
-    void TrackView(RivalGame game)
+    // Deeper versions of the lobby swatches keep sunlit tiles distinct from blank paper.
+    static readonly Color BlankInkTile=new(.54f,.48f,.39f);
+    static readonly Color[] InkSwatches={
+        new(.75f,.018f,.012f),new(.003f,.18f,.76f),new(.75f,.42f,.003f),new(.002f,.52f,.055f),
+        new(.22f,.012f,.62f),new(.74f,.008f,.22f),new(.12f,.15f,.19f),new(.8f,.105f,.003f)
+    };
+    static Color InkPaint(PartyPlayerState player)
     {
-        var local=match.LocalPlayer??match.Players.FirstOrDefault();
-        if(local==null) return;
-        var focusPoint=local.ArenaPosition;
-        RaceCamera(game,local);
-        for(int i=1;i<=RivalGame.Obstacles;i++)
+        int index=Array.IndexOf(BoardGameManager.Palette,player.ColorTint);
+        return index>=0 ? InkSwatches[index] : player.ColorTint;
+    }
+    readonly int[] inkOwners=new int[RivalGame.InkCount];
+    readonly float[] inkAt=new float[RivalGame.InkCount];
+    void PaintTile(int i,int seat,Color color)
+    {
+        if(inkOwners[i]!=seat+1){inkAt[i]=Time.Now;inkOwners[i]=seat+1;}
+        var pos=RivalGame.Cell(i)+Vector3.Up;
+        float t=seat<0?1:Math.Clamp((Time.Now-inkAt[i])/.38f,0,1);
+        if(t<1)
         {
-            var row=Vector3.Forward*i*RivalGame.Spacing;
-            if(row.x<focusPoint.x-225 || row.x>focusPoint.x+3300) continue;
-            if(game.Mode==RivalMode.Gates)
-                Place(Asset(CoveMesh.Layer.Gate),row.WithY(RivalGame.Gate(i)),Color.White,Vector3.One);
-            else if(game.Mode==RivalMode.Hurdles)
+            Block(pos,new Vector3(92,92,4),BlankInkTile,Rotation.Identity);
+            float splash=MathF.Sin(t*MathF.PI);
+            for(int j=0;j<7;j++)
             {
-                bool sliding=i%3==0;
-                float age=match.Phase==TurnPhase.IntroCountdown?0:match.Elapsed;
-                Place(Asset(CoveMesh.Layer.Hurdle),row.WithY(sliding?RivalGame.Bar(i,age):0),Color.White,new Vector3(1,sliding?.55f:1,1));
-            }
-            else for(int j=0;j<2;j++)
-            {
-                var at=row.WithY(RivalGame.Buoy(i,j));
-                Place(mineModel,at+Vector3.Up*25,Color.White,Vector3.One*52/mineModel.Bounds.Size.z);
-                Disc(at+Vector3.Up*3,108,new Color(1,.16f,.08f));
+                var off=Rotation.FromYaw(51*j+23*i)*Vector3.Forward*(20+t*49);
+                Disc(pos+off+Vector3.Up*(7+splash*(28+j*4)),10*splash+1,color,14*splash+1);
             }
         }
+        float width=1+91*(1-(1-t)*(1-t)*(1-t));
+        Block(pos+Vector3.Up*2,new Vector3(width,width,5),color,Rotation.Identity);
+    }
+
+    void FishingView()
+    {
+        Block(new Vector3(205,0,1),new Vector3(93,1260,8),new Color(.59f,.29f,.14f),Rotation.Identity);
+        for(int i=0;i<match.Pickups.Count;i++)
+        {
+            if(match.Pickups[i]>Time.Now) continue;
+            var at=RivalGame.Treasure(i,match.Phase==TurnPhase.IntroCountdown?0:match.Elapsed);
+            Shell(at+Vector3.Up*23,RivalGame.Value(i));
+        }
+        foreach(var p in match.Combatants)
+        {
+            if(p.StunnedUntil>Time.Now){PearlBlast(p);continue;}
+            var tip=RivalGame.HookTip(p)+Vector3.Up*23;
+            Block(tip+Vector3.Forward*((p.Hook+45)*.5f),new Vector3(45+p.Hook,5,6),p.ColorTint,Rotation.Identity);
+            Disc(tip,20,p.ColorTint,20);
+            if(p.Cargo!=0) Shell(tip-Vector3.Forward*18,p.Cargo);
+        }
+    }
+    void Shell(Vector3 at,int value)
+    {
+        if(value<0) {Place(mineModel,at,new Color(2,.12f,.1f),Vector3.One*47/mineModel.Bounds.Size.z);return;}
+        float size=26+5*value;
+        Disc(at,size,value==4?new Color(1,.73f,.12f):new Color(.62f,1,1),size);
+        Disc(at+new Vector3(-8,5,size*.41f),10,Color.White,10);
     }
 }

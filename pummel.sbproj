@@ -6,7 +6,7 @@
   "Ident": "trophy_rush_party",
   "Schema": 1,
   "IncludeSourceFiles": false,
-  "Resources": "ui/*\nsounds/cove/*\nmodels/crew/crew.png\nmodels/trophies/kraken.vmdl",
+  "Resources": "ui/*\nsounds/cove/*\nsounds/music/*.vsnd\nmodels/karts/*.vmdl\nmodels/crew/crew.png\nmodels/trophies/kraken.vmdl",
   "PublishUsedAssetsOnly": true,
   "PackageReferences": [],
   "EditorReferences": null,

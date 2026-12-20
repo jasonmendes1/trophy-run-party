@@ -44,6 +44,54 @@
                     },
                     {
                         _class = "AnimFile"
+                        name = "fall"
+                        source_filename = "models/crew/anims/skipper_fall.fbx"
+                        looping = false
+                        fade_in_time = 0.025
+                        fade_out_time = 0.025
+                        start_frame = -1
+                        end_frame = -1
+                        framerate = 30.0
+                        take = 0
+                    },
+                    {
+                        _class = "AnimFile"
+                        name = "shove"
+                        source_filename = "models/crew/anims/skipper_shove.fbx"
+                        looping = false
+                        fade_in_time = 0.06
+                        fade_out_time = 0.06
+                        start_frame = -1
+                        end_frame = -1
+                        framerate = 30.0
+                        take = 0
+                    },
+                    {
+                        _class = "AnimFile"
+                        name = "glide"
+                        source_filename = "models/crew/anims/skipper_glide.fbx"
+                        looping = true
+                        fade_in_time = 0.06
+                        fade_out_time = 0.06
+                        start_frame = -1
+                        end_frame = -1
+                        framerate = 30.0
+                        take = 0
+                    },
+                    {
+                        _class = "AnimFile"
+                        name = "drive"
+                        source_filename = "models/crew/anims/skipper_drive.fbx"
+                        looping = true
+                        fade_in_time = 0.06
+                        fade_out_time = 0.06
+                        start_frame = -1
+                        end_frame = -1
+                        framerate = 30.0
+                        take = 0
+                    },
+                    {
+                        _class = "AnimFile"
                         name = "grab"
                         source_filename = "models/crew/anims/skipper_grab.fbx"
                         looping = false

@@ -28,6 +28,10 @@
 </root>
 
 @code {
+    readonly MusicManager music = new();
+    protected override void OnUpdate() => music.Update();
+    protected override void OnDisabled() => music.Stop();
+
     bool help;
     internal static bool OpenArcade;
     public void Launch(bool arcade)

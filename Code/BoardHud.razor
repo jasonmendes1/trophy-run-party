@@ -5,6 +5,11 @@
 <root>
 @if ( M?.Seats != null )
 {
+    @if (M.Phase==TurnPhase.ActiveMatch && M.Challenge?.GameMode is RivalGame { Mode:RivalMode.Barrage }
+        && M.LocalPlayer is {} racer && racer.BoostUntil>Time.Now && !M.MenuOpen)
+    {
+        <img class="turboRush" src="@($"/ui/karts/turbo/rush_{TurboClip.Frame+1:0000}.png")"/>
+    }
     @if (M.Ceremony)
     {
         var final=M.Phase==TurnPhase.Finished;
@@ -29,7 +34,7 @@
     {
     <div class="top @(M.Phase==TurnPhase.ResultsScreen ? "hidden" : M.InArena && !M.ActionMode ? "lanes" : "")">
         <div class="round">
-            <div class="eyebrow">@(M.Practice ? "SOLO" : "ROUND")</div>
+            <div class="eyebrow">@(M.Practice ? Networking.IsActive?"FRIENDS":"SOLO" : "ROUND")</div>
             <div class="count">@(M.Practice ? "Practice" : $"{M.Round} / {M.TotalRounds}")</div>
         </div>
         @foreach(var p in M.Players)
@@ -46,6 +51,15 @@
                     @if (M.InArena)
                     {
                         <div class="eyebrow">@(M.Survival ? p.Eliminated ? "OUT" : "IN PLAY" : M.Challenge.GameMode is RivalGame raceCard ? raceCard.Progress(p) : $"{p.Points} PTS")</div>
+                        @if(M.Challenge.GameMode is RivalGame { Mode:RivalMode.Broadside })
+                        {
+                            <div class="hull">
+                                @for(int bar=0;bar<RivalGame.FullHull;bar++)
+                                {
+                                    <div class="hp @(bar<p.Hull ? p.Hull==1?"critical":"healthy" : "")"></div>
+                                }
+                            </div>
+                        }
                         @if(scored)
                         {
                             <div class="delta">@(p.LastDelta>=0 ? $"+{p.LastDelta}" : "−1")</div>
@@ -72,9 +86,37 @@
         var locked=me!=null && me.AnsweredBeat==M.Beat;
         @if (M.Phase==TurnPhase.ActiveMatch && M.ActionMode)
         {
+            @if (mode is RivalGame { Mode:RivalMode.Barrage } && me!=null && !me.Eliminated)
+            {
+                bool rolling=me.Gear<0;
+                bool ready=me.Gear>0;
+                float reel=RivalGame.Reel(me.ItemReadyAt);
+                int step=(int)reel;
+                <div class="kartSlot @(ready?"loaded":rolling?"rolling":"vacant")">
+                    <div class="kartLabel">@(rolling?"ROLLING":ready?RivalGame.PowerName(me.Gear).ToUpperInvariant():"ITEM")</div>
+                    <div class="kartWindow">
+                        <div class="kartClip">
+                        @if (rolling)
+                        {
+                            @for(int j=0;j<=1;j++)
+                            {
+                                int icon=1+(step+j-me.Gear-1)%4;
+                                var offset=j==0?System.FormattableString.Invariant($"margin-top:{5+(step-reel)*104:0.##}px;"):"";
+                                <img class="kartArt" style="@offset" src="@($"/ui/karts/{RivalGame.PowerIcon(icon)}.png")"/>
+                            }
+                        }
+                        else
+                        {
+                            <img class="kartArt" style="@(ready?Pop(Time.Now-me.ItemReadyAt):"")" src="@($"/ui/karts/{RivalGame.PowerIcon(me.Gear)}.png")"/>
+                        }
+                        </div>
+                    </div>
+                    <div class="kartKey">@(ready?"E   USE":rolling?"•••":"GET A CHEST")</div>
+                </div>
+            }
             <div class="clock challenge @theme">
                 <div class="eyebrow">@mode.Name</div>
-                <div class="count">@($"{Seconds(mode.Duration)}s")</div>
+                <div class="count">@(mode is RivalGame { Mode:RivalMode.Fuse } ? M.RelayDeadline<=0?"10.0s":M.RelayDeadline<=Time.Now?"LETHAL":$"{M.RelayDeadline-Time.Now:0.0}s" : $"{Seconds(mode.Duration)}s")</div>
             </div>
             <div class="playhint @theme">
                 @if (me==null || me.Eliminated) { <div>Spectating</div> }
@@ -82,6 +124,10 @@
                 {
                     <img class="hinticon" src="@($"/ui/{rivals.Icon}.png")"/>
                     <div>@rivals.Hint(me)</div>
+                    @if(rivals.Mode==RivalMode.Hurdles && me.GrabberSeat>=0)
+                    {
+                        <div class="meter"><div class="fill" style="width: @((int)(me.Struggle*100))%;"></div></div>
+                    }
                 }
                 else if (mode is BumperPlatforms)
                 {
@@ -199,7 +245,7 @@
                 }
                 else if (M.Phase==TurnPhase.MatchEnded)
                 {
-                    <div class="title">@(mode is RivalGame { Race:true } ? "Finish!" : M.Survival ? "Last stand!" : "Time's up!")</div>
+                    <div class="title">@(mode is RivalGame { Race:true } ? "Finish!" : mode is RivalGame { Mode:RivalMode.Fuse } ? "Last pirate standing!" : M.Survival ? "Last stand!" : "Time's up!")</div>
                 }
                 else
                 {
@@ -488,6 +534,8 @@
         if(M.Phase==TurnPhase.Battle) hash=System.HashCode.Combine(hash,M.Beat,M.Signal,(int)(M.Elapsed*20));
         if(M.Ceremony) hash=System.HashCode.Combine(hash,M.AwardIndex);
         if(M.Ceremony) foreach(var player in M.Players) hash=System.HashCode.Combine(hash,player.MinigameWins);
+        if (M.Phase==TurnPhase.ActiveMatch && M.Challenge?.GameMode is RivalGame { Mode:RivalMode.Barrage } && M.LocalPlayer is {} driver)
+            hash=System.HashCode.Combine(hash,driver.Gear,driver.ItemReadyAt,driver.BoostUntil,M.MenuOpen,(int)(M.Elapsed*60));
         if (M.ChallengeVisible) hash=System.HashCode.Combine(hash,M.ModeIndex,M.Beat,M.Signal,(int)(M.Elapsed*(M.Phase==TurnPhase.Roulette ? 60 : 20)));
         foreach ( var p in M.Players )
         {

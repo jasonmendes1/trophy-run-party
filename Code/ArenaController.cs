@@ -16,7 +16,7 @@ public sealed partial class BoardGameManager
 
     public void PracticeGame(int index)
     {
-        if(!Networking.IsHost || Networking.IsActive || Phase!=TurnPhase.WaitingForPlayers ||
+        if(!Networking.IsHost || (Networking.IsActive && Players.Count()<2) || Phase!=TurnPhase.WaitingForPlayers ||
             !Players.Any() || index<0 || index>=Challenge.GameCount) return;
         Practice=true;
         Challenge.Start();
@@ -53,27 +53,59 @@ public sealed partial class BoardGameManager
         int x=(Input.Keyboard.Down("w")?1:0)-(Input.Keyboard.Down("s")?1:0);
         int y=(Input.Keyboard.Down("a")?1:0)-(Input.Keyboard.Down("d")?1:0);
         int turn=(Input.Keyboard.Down("left")?1:0)-(Input.Keyboard.Down("right")?1:0);
+        bool jetty=JettyView;
+        if(jetty) turn=0;
         int key=x*3+y+4+turn*10;
-        bool dash=Challenge.GameMode is BumperPlatforms or RivalGame && (Input.Pressed("Attack1") || Input.Keyboard.Pressed("e"));
-        bool jump=Challenge.GameMode is LavaFloor or CoinRain or RivalGame && Input.Pressed("Jump");
-        if(!jump && !dash && previousInput==key && Time.Now<nextInput) return;
+        bool grabbing=jetty && Grabber?.Down==true;
+        if(grabbing) key+=200;
+        bool dash=!jetty && Challenge.GameMode is BumperPlatforms or RivalGame && (Input.Pressed("Attack1") || Input.Keyboard.Pressed("e"));
+        bool heldJump=Challenge.GameMode is RivalGame { Mode:RivalMode.Barrage or RivalMode.Crown } && Input.Down("Jump");
+        if(heldJump) key+=100;
+        bool jump=heldJump || (Challenge.GameMode is LavaFloor or CoinRain or RivalGame && Input.Pressed("Jump"));
+        if((!jump || heldJump) && !dash && previousInput==key && Time.Now<nextInput) return;
         previousInput=key;
-        nextInput=Time.Now+.08f;
-        Steer(Round,x,y,dash,jump,turn);
+        nextInput=Time.Now+(jetty && (x!=0 || y!=0)?.033f:.08f);
+        Steer(Round,x,y,dash || grabbing,jump,turn,jetty?(int)MathF.Round(JettyYaw*10):0);
     }
 
     [Rpc.Host]
-    public void Steer(int round,int x,int y,bool dash,bool jump,int turn)
+    public void Steer(int round,int x,int y,bool dash,bool jump,int turn,int yawTenths)
     {
         if(Phase!=TurnPhase.ActiveMatch || !ActionMode || round!=Round ||
             x is <-1 or >1 || y is <-1 or >1) return;
         var p=Players.FirstOrDefault(q=>q.PlayerId==Rpc.Caller.Id);
-        if(p==null || p.Eliminated || p.Falling) return;
+        if(p==null || p.Eliminated || p.Falling || p.Hull==0 || p.StunnedUntil>Time.Now) return;
         p.TurnInput=Math.Clamp(turn,-1,1);
-        p.Steering=new Vector3(x,y,0).Normal;
-        if(x!=0 || y!=0) p.Facing=p.Steering;
+        var axes=new Vector3(x,y,0);
+        p.Steering=Challenge.GameMode is RivalGame { Mode:RivalMode.Barrage } ? axes : axes.Normal;
+        if(Challenge.GameMode is RivalGame { Mode:RivalMode.Hurdles })
+        {
+            p.TurnInput=0;
+            p.Steering=Rotation.FromYaw((yawTenths%3600)*.1f)*p.Steering;
+            p.InputUntil=Time.Now+.32f;
+            if(Grabber?.InputHeld(p,dash,jump)==true)
+            {
+                if(p.GrabberSeat>=0 && p.Steering.Length>.01f) p.Facing=p.Steering;
+                return;
+            }
+            if(dash && x==0 && y==0) p.Facing=Rotation.FromYaw((yawTenths%3600)*.1f).Forward;
+        }
+        bool locked=Challenge.GameMode is RivalGame { Mode:RivalMode.Hill } && p.ActedAt>0 && Time.Now-p.ActedAt<.33f;
+        if(!locked && Challenge.GameMode is not RivalGame { Vehicle:true } && (x!=0 || y!=0)) p.Facing=p.Steering;
         p.InputUntil=Time.Now+.32f;
-        if(dash && Challenge.GameMode is RivalGame game) game.Act(p);
+        if(dash && Challenge.GameMode is RivalGame game && game.Mode!=RivalMode.Hurdles) game.Act(p);
+        if(Challenge.GameMode is RivalGame rival)
+        {
+            if(rival.Mode==RivalMode.Crown)
+            {
+                if(jump) p.LeapUntil=Time.Now+.16f;
+                return;
+            }
+            if(rival.Mode==RivalMode.Pearl && jump) p.Casting=false;
+            if(rival.Mode==RivalMode.Barrage) p.Braking=jump;
+
+            if(rival.Vehicle || rival.Mode==RivalMode.Pearl) return;
+        }
         if(jump && Challenge.GameMode is LavaFloor or CoinRain or RivalGame && p.JumpHeight==0 && Time.Now>=p.JumpReady)
         {
             // A 0.7s flight clears one missing tile at normal running speed.

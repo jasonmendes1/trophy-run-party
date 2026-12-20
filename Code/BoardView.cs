@@ -13,7 +13,7 @@ public sealed partial class BoardView : Component
     [Property] public Model CustomTrophyModel { get; set; }
     [Property] public Model CustomTrapModel { get; set; }
     ModelRenderer trophy, extraDie, arena;
-    static readonly Vector3 ArenaCenter = new(16000,0,500);
+    internal static readonly Vector3 ArenaCenter = new(16000,0,500);
     bool showingArena;
     float boardYaw=180;
     int paintedTrophy=-2, paintedValue;
@@ -160,31 +160,61 @@ public sealed partial class BoardView : Component
                 age=Time.Now-landedAt;
             }
         }
+        if(match.InArena && !OnPodium && match.Challenge.GameMode is RivalGame game)
+        {
+            if(game.Mode==RivalMode.Hurdles && player.GrabberSeat>=0) clip="recoil";
+            if(game.Mode==RivalMode.Hurdles && player.Reaching) clip="grab";
+            if(game.Mode==RivalMode.Fuse && player.ActedAt>0 && Time.Now-player.ActedAt<.5f)
+            {
+                clip="shove";
+                age=Time.Now-player.ActedAt;
+            }
+            if(game.Mode==RivalMode.Gates) clip="glide";
+            if(game.Mode==RivalMode.Barrage) clip="drive";
+            if(player.StunnedUntil>Time.Now)
+            {
+                clip=game.Mode==RivalMode.Hill?"fall":"recoil";
+                age=(game.Mode==RivalMode.Hill?RivalGame.FallSeconds:1f)+Time.Now-player.StunnedUntil;
+            }
+            else if(player.ActedAt>0 && Time.Now-player.ActedAt<.5f && game.Mode is RivalMode.Hill or RivalMode.Ink or RivalMode.Pearl)
+            {
+                clip=game.Mode==RivalMode.Hill?"shove":"grab";
+                age=Time.Now-player.ActedAt;
+            }
+        }
         var sequence = pawn.Sequence;
         if(sequence.Name!=clip && !sequence.SequenceNames.Contains(clip)) clip="idle";
+        if(match.JettyView && (player.Reaching || player.GrabberSeat>=0) && clip is "grab" or "recoil")
+        {
+            if(sequence.Name!=clip) { sequence.Name=clip; sequence.Blending=true; sequence.Looping=false; }
+            sequence.PlaybackRate=0;
+            sequence.TimeNormalized=clip=="grab" ? .235f+.025f*MathF.Sin(Time.Now*13) : .24f+.08f*MathF.Sin(Time.Now*19);
+            return;
+        }
         // Changing models can preserve the previous clip name but clear its playback.
-        bool restart=clip is "grab" or "recoil" && age<sequence.TimeNormalized*sequence.Duration-.08f;
+        bool restart=clip is "grab" or "recoil" or "fall" && age<sequence.TimeNormalized*sequence.Duration-.08f;
         if ((sequence.Name != clip || sequence.Duration <= 0 || restart) && sequence.SequenceNames.Contains(clip))
         {
             sequence.Name = clip;
-            sequence.Looping = clip is "idle" or "walk" or "victory";
+            sequence.Looping = clip is "idle" or "walk" or "victory" or "drive" or "glide";
             sequence.Blending = true;
             var duration = clip switch {
                 "victory" when phase==TurnPhase.TrophyReward => 1.53f,
                 "lift" when phase==TurnPhase.TrophyReward => 1.85f,
                 "walk" => match.InArena ? .42f : BoardGameManager.StepDuration / 2,
+                "fall" => RivalGame.FallSeconds,
                 "roll" => 1.42f,
                 _ => MathF.Max(.01f,sequence.Duration)
             };
             // Keep playback running so the engine advances its skeletal blend.
             sequence.PlaybackRate = sequence.Duration / duration;
-            sequence.TimeNormalized = clip is "idle" or "walk" ? 0f : Math.Clamp(age / duration, 0, 1);
+            sequence.TimeNormalized = clip is "idle" or "walk" or "drive" or "glide" ? 0f : Math.Clamp(age / duration, 0, 1);
         }
     }
 
     protected override void OnUpdate()
     {
-        Mouse.Visibility = MouseVisibility.Visible;
+        Mouse.Visibility = match.JettyLook || match.KartLook ? MouseVisibility.Hidden : MouseVisibility.Visible;
         int visibleTrophy=match.Phase==TurnPhase.TrophyReward ? match.Destination : match.Altar;
         if(paintedTrophy!=visibleTrophy || paintedValue!=match.SpaceValue)
         {
@@ -193,6 +223,8 @@ public sealed partial class BoardView : Component
             foreach(var tile in match.Tiles) BoardSpaces.Paint(tile,paintedValue,paintedTrophy);
         }
         bool inArena=match.InArena;
+        UpdateKartView();
+        UpdateKartAudio();
         UpdateBoardFeedback();
         UpdateArena();
         foreach(var light in lights) light.Enabled=false;
@@ -217,7 +249,9 @@ public sealed partial class BoardView : Component
                 pawns.Add(p.Seat,pawn);
             }
             var pedestal = bases[p.Seat];
-            pawn.Enabled = visible && !(inArena && !OnPodium && p.Eliminated);
+            bool submerged=match.Challenge.GameMode is RivalGame { Mode:RivalMode.Broadside }
+                && p.Hull==0 && Time.Now-p.SinkStarted>1.52f;
+            pawn.Enabled = visible && !(inArena && !OnPodium && (p.Eliminated || submerged));
             pedestal.Enabled=pawn.Enabled && OnPodium;
             if ( !pawn.Enabled ) continue;
             var model = p.CustomPawnModel ?? board.CharacterModel(p.Character);
@@ -231,6 +265,7 @@ public sealed partial class BoardView : Component
             if(walking) size += (SizeAt(match.Destination)-size)*progress;
             if(OnPodium) size=106;
             else if(inArena) size=match.ActionMode ? 77 : 115;
+            if(inArena && !OnPodium && match.Challenge.GameMode is RivalGame { Mode:RivalMode.Barrage })size=58;
             float scale = size / MathF.Max(model.Bounds.Size.z, model.Bounds.Size.y);
             pawn.WorldScale = Vector3.One * scale;
             bool action=inArena && !OnPodium && match.ActionMode;
@@ -241,9 +276,12 @@ public sealed partial class BoardView : Component
                 var delta=Spot(p,match.Destination)-Spot(p,p.CurrentTileIndex);
                 facing=Rotation.LookAt(delta.WithZ(0).Normal)*Rotation.FromPitch(-12);
             }
-            if(action && match.Challenge.GameMode is RivalGame { Mode:RivalMode.Gates })
-                facing=Rotation.From(-6,35+p.Facing.y*22,-p.Facing.y*16);
-            pawn.WorldRotation=Rotation.Slerp(pawn.WorldRotation,facing,1-MathF.Exp(-Time.Delta*16));
+            if(action && match.Challenge.GameMode is RivalGame ride && ride.Race)
+                facing=RideRotation(ride.Mode,p);
+            pawn.WorldRotation=action && match.Challenge.GameMode is RivalGame { Mode:RivalMode.Barrage }
+                ? facing : Rotation.Slerp(pawn.WorldRotation,facing,1-MathF.Exp(-Time.Delta*16));
+            if(action && match.Challenge.GameMode is RivalGame { Mode:RivalMode.Hill } &&
+                (p.StunnedUntil>Time.Now || p.ActedAt>0 && Time.Now-p.ActedAt<.33f))pawn.WorldRotation=facing;
             var pos = Spot(p,p.CurrentTileIndex);
             if (walking) pos = Vector3.Lerp(pos,Spot(p,match.Destination),progress);
             if(inArena && match.ActionMode) pos=ArenaCenter+p.ArenaPosition+Vector3.Up*4;
@@ -256,7 +294,17 @@ public sealed partial class BoardView : Component
             }
             if(OnPodium) pos=Stage(p,pedestal,pawn);
             float jumpHeight=action ? p.JumpHeight : 0;
-            if(action && match.Challenge.GameMode is RivalGame { Mode:RivalMode.Gates }) jumpHeight+=6;
+            if(action && match.Challenge.GameMode is RivalGame rival)
+            {
+                if(rival.Race) pos=ArenaCenter+RivalGame.World(rival.Mode,RacePosition(p));
+                if(rival.Mode==RivalMode.Broadside)
+                {
+                    var (center,tilt)=ShipPose(p);
+                    pos=ArenaCenter+center+tilt.Up*40;
+                    pawn.WorldRotation=tilt*Rotation.FromPitch(-12);
+                }
+                jumpHeight+=rival.Mode switch{RivalMode.Gates=>8,RivalMode.Barrage=>25,_=>0};
+            }
             if(grabLanes.TryGetValue(p.Seat,out var grab))
                 jumpHeight+=AnimateGrab(grab,p,pawn,pos);
             pawn.WorldPosition = pos + Vector3.Up*((OnPodium ? 0 : 1) + jumpHeight - model.Bounds.Mins.z*scale)

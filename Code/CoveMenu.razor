@@ -11,7 +11,7 @@
     <img class="seascape" src="/ui/menu/cove.jpg"/>
     <div class="port">
         <img class="masthead" src="/ui/menu/title.png"/>
-        @if(arcade && !Networking.IsActive)
+        @if(arcade && Networking.IsHost && (!Networking.IsActive || M.Players.Count()>=2))
         {
             <div class="deck arcade">
                 <div class="setting">
@@ -59,6 +59,7 @@
                     @if(Networking.IsHost && M.Players.Count()>=2)
                     {
                         <div class="launch primary" onclick=@M.StartMatch><img src="/ui/spaces/start.png"/>Start match</div>
+                        <div class="launch" onclick=@(()=>arcade=true)><img src="/ui/spaces/battle.png"/>Minigames</div>
                     }
                     else { <div class="waiting">@(Networking.IsHost ? "Invite friends through Steam" : "Waiting for the host")</div> }
                     <div class="return" onclick=@(()=>confirm=true)>@(Networking.IsHost?"Close lobby":"Leave lobby")</div>

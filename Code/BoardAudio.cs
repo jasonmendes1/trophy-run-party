@@ -13,7 +13,7 @@ public sealed partial class BoardGameManager
         if (cue == "coin") { if (sinceCoin < .18f) return; sinceCoin = 0; }
         if (cue == "hop") { if (sinceHop < .14f) return; sinceHop = 0; }
         if (cue == "dash") { if (sinceDash < .16f) return; sinceDash = 0; }
-        if (cue is "coin" or "hop" or "land" or "dice" or "settle" or "double")
+        if (cue is "coin" or "hop" or "land" or "dice" or "settle" or "double" or "ink")
         {
             int take = lastTake.TryGetValue(cue, out var previous)
                 ? (previous + System.Random.Shared.Next(1, 4)) % 4

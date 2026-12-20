@@ -1,60 +1,76 @@
+using static System.MathF;
 internal sealed partial class CoveMesh
 {
-    // Local Y runs down the pier. Axis() maps it to world X.
-    void Racetrack()
+    // Convert game-space track samples to the mesh's local horizontal axes.
+    static Vector3 Local(Vector3 p)=>new(-p.y,p.x,p.z);
+    void Route(RivalMode mode)
     {
-        Beam(-Y*3200-Z*84,Y*13400-Z*84,16000,16,0x108ac4);
-        for(int i=0;i<910;i++)
+        bool flight=mode==RivalMode.Gates;
+        float length=RivalGame.Finish;
+        Beam(-Y*4400-Z*109,Y*13300-Z*109,15400,16,0x148fc3);
+        Vector3 At(float d,float lane)=>Local(RivalGame.Road(mode,d,lane));
+        for(int i=0;i<720;i++)
         {
-            var p=X*R(-2700,2700)+Y*R(-900,11800)-Z*74;
-            Beam(p,p+X*R(22,144),R(2,8),2,i%4==0?Cream:0x50cde3);
+            var p=X*R(-3270,3270)+Y*R(-800,11100)-Z*99;
+            Beam(p,p+X*R(12,134),R(3,19),2,0x55d5ea);
         }
-        for(int j=-9;j<173;j++)
+        for(int j=-15;j<257;j++)
         {
-            var mid=Y*(j*60)-Z*13;
-            Beam(mid-X*345,mid+X*345,58,26,j%2==0?0xc7773c:0xe69751);
-            foreach(int side in new[]{-1,1})
+            float a=j*40,b=a+40;
+            if(!flight && RivalGame.Gap(a+20)) continue;
+            bool fork=RivalGame.Fork(a+20);
+            void Strip(float right,float left,float height,int color)
             {
-                var edge=mid+X*side*334;
-                Beam(edge-Y*30+Z*17,edge+Y*30+Z*17,21,10,j%4<2?Cream:Red);
-                if(j%6==0)
+                var h=Z*height;
+                Quad(At(a,right)+h,At(b,right)+h,At(b,left)+h,At(a,left)+h,color);
+            }
+            if(!flight)
+            {
+                int color=(j%2==0?0xd28348:0xf2ab61);
+                if(fork)
                 {
-                    Cone(edge-Z*72,15,14,140,Wood);
-                    Cone(edge+Z*58,17,17,10,Gold);
+                    Strip(-347,-57,0,color);
+                    Strip(57,347,0,0xffc46f);
+                    Strip(-70,-57,2,Gold);Strip(57,70,2,Gold);
                 }
-                if(j%15==0)
+                else Strip(-347,347,0,color);
+                if(j is 0 or 1 or 239 or 240)
+                    for(int i=-8;i<8;i++) Strip(41*i,41*i+41,3,(i+j)%2==0?Cream:Dark);
+            }
+            foreach(int s in new[]{-1,1})
+            {
+                float edge=s*332;
+                if(!flight)
                 {
-                    float x=side*R(670,1080);
-                    Island(x,j*60,218,162,9,Sand);
-                    Palm(x,j*60,9,R(180,304));
-                    Rock(new Vector3(x-side*137,j*60+38,3),64,Stone);
+                    Beam(At(a,edge),At(b,edge),24,19,j%4<2?Cream:Red);
+                    if(j%4==0)
+                    {
+                        var pillar=At(a,edge);
+                        Cone(pillar.WithZ(-103),23,17,121+pillar.z,Wood);
+                        Cone(pillar+Z*17,18,18,8,Gold);
+                    }
+                }
+                if(j%11!=0)continue;
+                var island=At(a,s*R(615,770)).WithZ(-100);
+                Island(island.x,island.y,159,153,16,Sand);
+                Palm(island.x,island.y,16,R(137,317));
+                if(flight)
+                {
+                    Cone(island,117,43,398,0x187687,9);
+                    for(int k=-2;k<=2;k++)
+                    {
+                        var q=island+Z*362+Y*k*38;
+                        float h=R(85,266);
+                        Cone(q,18,12,h,0x2cafbd);
+                        Cone(q+Z*h,48,13,39,k%2==0?0xec4e94:0x4ff8e1);
+                    }
                 }
             }
-            if(j%3==0)
-                for(int s=-1;s<=1;s++)
-                    Beam(mid+X*s*160+Z*14,mid+X*s*160+Z*14+Y*72,6,2,Cream);
         }
-    }
-
-    void FinishLines()
-    {
-        for(int line=0;line<2;line++)
-        {
-            var pos=Y*(line*RivalGame.Finish);
-            for(int i=-8;i<8;i++)
-                for(int k=0;k<2;k++)
-                {
-                    var p=pos+X*(41*i)+Y*(41*k)+Z*3;
-                    Beam(p,p+X*41,41,3,(i+k)%2==0?Dark:Cream);
-                }
-        }
-        var end=Y*RivalGame.Finish;
-        foreach(int side in new[]{-1,1}) Cone(end+X*324*side,16,12,249,Gold);
-        for(int i=-8;i<8;i++)
-        {
-            var p=end+X*40*i+Z*227;
-            Beam(p,p+40*X,14,48,i%2==0?Red:Cream);
-        }
+        var finish=At(length,0);
+        float high=flight?608:234;
+        foreach(int s in new[]{-1,1}) Cone(At(length,s*332),16,12,high,Gold);
+        for(int i=-8;i<8;i++) Beam(At(length,i*41)+Z*high,At(length,(i+1)*41)+Z*high,23,48,i%2==0?Dark:Cream);
     }
 
     void Hurdle()
@@ -69,17 +85,11 @@ internal sealed partial class CoveMesh
 
     void SpeedGate()
     {
-        foreach(int side in new[]{-1,1})
+        Vector3 Ring(int i)=>X*Cos(i*Tau/32)*126+Z*Sin(i*Tau/32)*126;
+        for(int i=0;i<32;i++)
         {
-            var post=X*side*96;
-            Cone(post,12,7,118,0x114572);
-            Cone(post+Z*103,14,14,19,0x43ffe1);
-            Tri(post+Z*92,post+Z*54,post-X*side*34+Z*73,Gold);
-            for(int j=0;j<3;j++)
-            {
-                var p=Z*4+Y*(30*j-32);
-                Beam(p-X*side*65,p+Y*24,12,3,0x54ffcc);
-            }
+            Beam(Ring(i),Ring(i+1),17,17,i%4==0?Gold:0x32ffdf);
+            if(i%8==0) Beam(Ring(i)*1.12f,Ring(i)*1.35f,12,12,Cream);
         }
     }
 }

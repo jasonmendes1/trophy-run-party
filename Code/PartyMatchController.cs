@@ -118,14 +118,15 @@ public sealed partial class BoardGameManager
             case TurnPhase.Roulette when Elapsed>=PartyMatchController.RouletteSeconds:
                 PrepareArena();
                 Enter(TurnPhase.IntroCountdown);
-                for(int i=0;i<PartyMatchController.Countdown;i++) PlayCue("beep",i);
+                if(Challenge.GameMode is not RivalGame { Mode:RivalMode.Barrage })
+                    for(int i=0;i<PartyMatchController.Countdown;i++) PlayCue("beep",i);
                 break;
             case TurnPhase.IntroCountdown when Elapsed>=PartyMatchController.Countdown:
                 Enter(TurnPhase.ActiveMatch);
                 if(!ActionMode) NextSignal();
                 break;
             case TurnPhase.ActiveMatch:
-                if((Elapsed>=Challenge.GameMode.Duration && Challenge.GameMode is not LavaFloor) || SimulateArena())
+                if((Elapsed>=Challenge.GameMode.Duration && Challenge.GameMode is not LavaFloor and not RivalGame { Mode:RivalMode.Fuse }) || SimulateArena())
                 {
                     Enter(TurnPhase.MatchEnded);
                     Challenge.Award();

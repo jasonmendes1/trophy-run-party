@@ -42,12 +42,54 @@ public sealed class PartyPlayerState : Component
     [Sync(SyncFlags.FromHost)] public Vector3 Facing { get; set; }
     [Sync(SyncFlags.FromHost)] public float JumpHeight { get; set; }
     public bool Falling => ArenaPosition.z < 0 && !Eliminated;
+    [Sync(SyncFlags.FromHost)] public int Hull {get;set;}=RivalGame.FullHull;
+    [Sync(SyncFlags.FromHost)] public float SinkStarted {get;set;}
+    [Sync(SyncFlags.FromHost)] public float Speed {get;set;}
+    [Sync(SyncFlags.FromHost)] public float Lean {get;set;}
+    [Sync(SyncFlags.FromHost)] public float SpinUntil {get;set;}
+    [Sync(SyncFlags.FromHost)] public float BoostUntil {get;set;}
+    [Sync(SyncFlags.FromHost)] public float ShieldUntil {get;set;}
+    [Sync(SyncFlags.FromHost)] public float Hook {get;set;}
+    [Sync(SyncFlags.FromHost)] public float ActedAt {get;set;}
+    [Sync(SyncFlags.FromHost)] public int HoldingSeat {get;set;}=-1;
+    [Sync(SyncFlags.FromHost)] public int GrabberSeat {get;set;}=-1;
+    [Sync(SyncFlags.FromHost)] public bool Reaching {get;set;}
+    [Sync(SyncFlags.FromHost)] public bool CarryingProp {get;set;}
+    [Sync(SyncFlags.FromHost)] public float Struggle {get;set;}
+    internal bool GrabHeld;
+    internal float GrabStarted, NextStruggle;
+    internal Rigidbody HeldBody;
+    public bool Linked => HoldingSeat>=0 || GrabberSeat>=0;
+    internal void ClearGrab()
+    {
+        HoldingSeat=GrabberSeat=-1;
+        Reaching=CarryingProp=GrabHeld=false;
+        Struggle=GrabStarted=NextStruggle=0;
+        HeldBody=null;
+    }
+    [Sync(SyncFlags.FromHost)] public int Gear {get;set;}
+    [Sync(SyncFlags.FromHost)] public float ItemReadyAt {get;set;}
+    [Sync(SyncFlags.FromHost)] public bool Drifting {get;set;}
+    [Sync(SyncFlags.FromHost)] public int Cargo {get;set;}
+    [Sync(SyncFlags.FromHost)] public float StunnedUntil {get;set;}
+    internal int ShoveHits;
+    [Sync(SyncFlags.FromHost)] public bool DriftReady {get;set;}
+    [Sync(SyncFlags.FromHost)] public bool Drafting {get;set;}
+    internal KartMotion Kart;
+    [Sync(SyncFlags.FromHost)] public float KartAngle {get;set;}
+    internal bool Casting,Braking;
+    internal float LaunchLevel,LeapUntil;
     internal float VerticalSpeed, JumpReady;
     internal Vector3 Steering, Impulse;
     internal float InputUntil;
     internal int DashHits, TurnInput;
     public void ResetChallenge()
     {
+        StunnedUntil=0;
+        ClearGrab();
+        ShoveHits=0;
+        Hull=RivalGame.FullHull;
+        SinkStarted=LaunchLevel=LeapUntil=0;
         Eliminated=Running=false;
         Steering=Impulse=ArenaPosition=Vector3.Zero;
         Facing=Vector3.Forward;

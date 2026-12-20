@@ -102,3 +102,45 @@ for(let win of [false,true]){
     for(let f of (win?[262,330,392]:[196,247,294]))bell((notes.length-1)*.165,f,.36,1.48)
     save(win?'victory':'trophy',.27)
 }
+
+// Broadside Bay. Displaced water, two curtains of spray and rising bubbles.
+function shipSplash(){
+    seed=57211
+    samples=new Float64Array(rate*2)
+    voice(0,.61,138,.79,27,.56,.013)
+    voice(.034,.49,88,.58,41,.25,.016)
+    for(let i=0;i<32;i++){
+        const t=.015+rand()**2*.72
+        brush(t,.08+rand()*.28,.23+(1-t)*.34,.1+rand()*.71)
+    }
+    brush(0,.37,1.1,.38)
+    brush(.12,.64,.85,.18)
+    brush(.19,1.48,.5,.075)
+    for(let i=0;i<115;i++){
+        const t=.19+rand()*1.28, f=280+rand()**2*1860
+        voice(t,.02+rand()*.09,f,.19*(1-t/1.6),f*(1.15+rand()*.85),.21,.004)
+    }
+    save('splash',.43)
+}
+shipSplash()
+// Short pressure wave, crack and low rumble for a hooked mine.
+seed=13512
+voice(0,.33,176,.83,33,1.9)
+voice(.019,1.18,98,1.12,26,.42,.009)
+brush(0,.17,1.88,.84)
+brush(.04,.58,1.4,.29)
+brush(.18,.79,.67,.085)
+save('boom',.51)
+
+// Short wet impact with scattered drops. Leave headroom for multi-tile splashes.
+seed=5271
+for(let take=0;take<4;take++){
+    voice(0,.108,290+rand()*80,.68,75,.55,.001)
+    brush(0,.061,1.05,.44)
+    brush(.014,.104,.55,.21)
+    for(let i=0;i<8;i++){
+        const f=430+rand()*1250
+        voice(.008+i*.011+rand()*.009,.026+rand()*.031,f,.11+rand()*.13,f*1.95,.32,.001)
+    }
+    save('ink'+take,.17)
+}

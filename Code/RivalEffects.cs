@@ -30,23 +30,24 @@ public sealed partial class BoardView
         }
         Place(model,Vector3.Zero,Color.White,Vector3.One);
         float pitch=game.Mode switch {
-            RivalMode.Crown=>48, RivalMode.Ink=>86, RivalMode.Fuse=>78,
+            RivalMode.Crown=>74, RivalMode.Ink=>86, RivalMode.Fuse=>72,
             RivalMode.Mines=>71, RivalMode.Hill=>56, RivalMode.Pearl=>59, _=>65
         };
+        if(game.Mode==RivalMode.Broadside) pitch=62;
         ViewCamera.WorldRotation=Rotation.FromPitch(pitch);
-        ViewCamera.WorldPosition=ArenaCenter+Vector3.Up*47-ViewCamera.WorldRotation.Forward*(pitch<60?1360:1220);
+        ViewCamera.WorldPosition=ArenaCenter+Vector3.Up*47-ViewCamera.WorldRotation.Forward*(game.Mode==RivalMode.Ink?1480:game.Mode==RivalMode.Crown?1820:game.Parkour || game.Mode==RivalMode.Broadside?1570:pitch<60?1360:1220);
         float t=Time.Now;
         switch(game.Mode)
         {
             case RivalMode.Fuse:
-                float left=match.Detonate>0 ? Math.Clamp(match.Detonate-t,0,6):6;
-                var dir=Rotation.FromYaw(left*60)*Vector3.Forward;
-                var hand=Place(board.Deck,dir*90+Vector3.Up*5,left<2?new Color(2,.07f,.02f):new Color(1,.82f,.24f),
+                float left=match.RelayDeadline>0 ? Math.Clamp(match.RelayDeadline-t,0,RivalGame.LarvaLifetime):RivalGame.LarvaLifetime;
+                var dir=Rotation.FromYaw(left*36)*Vector3.Forward;
+                var hand=Place(board.Deck,dir*90+Vector3.Up*132,left<2?new Color(2,.07f,.02f):new Color(1,.82f,.24f),
                     new Vector3(180,9,3)/board.Deck.Bounds.Size);
                 hand.WorldRotation=Rotation.LookAt(dir);
-                Disc(Vector3.Up*7,33,Color.White);
-                for(int i=0;i<6;i++)
-                    Disc(new Vector3(222,90-36*i,6),21,left>i?new Color(2,.37f,.12f):Color.Black);
+                Disc(Vector3.Up*135,33,Color.White);
+                for(int i=0;i<10;i++)
+                    Disc(new Vector3(222,162-36*i,6),21,left>i?new Color(2,.37f,.12f):Color.Black);
                 break;
             case RivalMode.Mines:
                 for(int i=0;i<33;i++)
@@ -79,41 +80,15 @@ public sealed partial class BoardView
                 }
                 break;
             case RivalMode.Broadside:
-                foreach(var p in match.Combatants)
-                {
-                    var muzzle=p.ArenaPosition+Vector3.Up*(36+p.JumpHeight)+p.Facing*41;
-                    Place(board.Deck,muzzle,new Color(.14f,.12f,.18f),new Vector3(45,19,19)/board.Deck.Bounds.Size)
-                        .WorldRotation=Rotation.LookAt(p.Facing);
-                    Disc(muzzle+p.Facing*20,22,p.ColorTint,22);
-                    if(p.DashReady>Time.Now+.44f) Disc(muzzle+p.Facing*36,33,new Color(2,1,.12f),33);
-                }
+                foreach(var p in match.Combatants) ShipView(p);
                 break;
         }
     }
 
-    void RaceCamera(RivalGame game,PartyPlayerState local)
+    ModelRenderer Block(Vector3 pos,Vector3 size,Color tint,Rotation angle)
     {
-        var (layer,pitch,back,height)=game.Mode switch {
-            RivalMode.Gates=>(CoveMesh.Layer.Reef,15f,325f,155f),
-            RivalMode.Barrage=>(CoveMesh.Layer.Furnace,30f,428f,329f),
-            _=>(CoveMesh.Layer.Track,23f,360f,231f)
-        };
-        var focusPoint=local.ArenaPosition;
-        ViewCamera.WorldRotation=Rotation.FromPitch(pitch);
-        ViewCamera.WorldPosition=ArenaCenter+focusPoint+new Vector3(-back,-focusPoint.y*.25f,height+local.JumpHeight*.35f);
-        Place(Asset(layer),Vector3.Zero,Color.White,Vector3.One);
-        if(game.Mode!=RivalMode.Gates) return;
-        foreach(var p in match.Combatants)
-        {
-            var pos=p.ArenaPosition+Vector3.Up*(5+p.JumpHeight);
-            var boardTint=p.ColorTint;
-            Place(board.Pad,pos,boardTint,new Vector3(109,52,10)/board.Pad.Bounds.Size);
-            if(!p.Running) continue;
-            for(int i=0;i<6;i++)
-            {
-                var trail=pos+new Vector3(-50-i*15,i%2==0?14:-14,0);
-                Disc(trail,15-i*2,new Color(.21f,1,1),5);
-            }
-        }
+        var prop=Place(board.Deck,pos,tint,size/board.Deck.Bounds.Size);
+        prop.WorldRotation=angle;
+        return prop;
     }
 }
