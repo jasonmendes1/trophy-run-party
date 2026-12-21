@@ -52,18 +52,6 @@ public sealed class FuseWatch : MinigameBase
     public FuseWatch(BoardGameManager match) : base(match) {}
     public override string Name => "Fuse Watch";
     public override string Goal => "Grab coins first";
-    public int FirstValue => Math.Max(1,match.Players.Count()-1);
-    public override string Controls => match.Players.Count()==1 ? "Space for coins  ·  Skip mines"
-        : $"Space for coins  ·  First +{FirstValue}, last +0  ·  Mines −1";
-
-    // Only validated grabs consume a place, in host arrival order.
-    int nextValue;
-    public void BeginBeat() => nextValue=FirstValue;
-    public override int Score(int prompt,int input)
-    {
-        if(input!=1 || prompt!=1) return -1;
-        int value=nextValue;
-        nextValue=Math.Max(0,nextValue-1);
-        return value;
-    }
+    public override string Controls => "Space • First grab wins the coin • Mines −1";
+    public override int Score(int prompt,int input) => input==1 && prompt==1 ? 1 : -1;
 }

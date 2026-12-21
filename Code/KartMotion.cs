@@ -10,7 +10,8 @@ internal struct KartMotion
     internal bool Drafting => draft>.45f;
     internal bool Sliding => driftSide!=0;
     internal bool Charged => driftTime>=.44f && Speed>210;
-    internal const float Cruise=700, Turbo=960, ReverseLimit=245, Wall=260;
+    internal const float Scale=.69f;
+    internal const float Cruise=700, Turbo=960, ReverseLimit=245, Wall=278;
 
     internal void Hit()
     {
@@ -98,8 +99,8 @@ internal struct KartMotion
         float low=-Wall,high=Wall;
         if(KartCircuit.Map.Split(x))
         {
-            if(inFork?bridge:y>KartCircuit.Divider)low=KartCircuit.Divider+53;
-            else high=KartCircuit.Divider-53;
+            if(inFork?bridge:y>KartCircuit.Divider)low=KartCircuit.Divider+41;
+            else high=KartCircuit.Divider-41;
             if(!inFork)y=Math.Clamp(y,low,high);
         }
         if(y<low || y>high)

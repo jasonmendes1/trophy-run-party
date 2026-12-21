@@ -37,7 +37,7 @@
             <div class="eyebrow">@(M.Practice ? Networking.IsActive?"FRIENDS":"SOLO" : "ROUND")</div>
             <div class="count">@(M.Practice ? "Practice" : $"{M.Round} / {M.TotalRounds}")</div>
         </div>
-        @foreach(var p in M.Players)
+        @foreach(var p in M.SnowView ? M.Combatants : M.InArena ? M.Players : M.TurnOrder)
         {
             var rewarding=M.Phase==TurnPhase.TrophyReward && p.IsTurnActive;
             var credited=rewarding && M.Elapsed>=BoardGameManager.TrophyCredit;
@@ -47,7 +47,7 @@
                     <img src="@($"/ui/crew/{BoardGameManager.Crew[p.Character].ToLowerInvariant()}.png")"/>
                 </div>
                 <div class="details">
-                    <div class="name">@p.DisplayName</div>
+                    <div class="name">@(M.SnowView && p.Seat==M.DummySeat ? "CPU" : p.DisplayName)</div>
                     @if (M.InArena)
                     {
                         <div class="eyebrow">@(M.Survival ? p.Eliminated ? "OUT" : "IN PLAY" : M.Challenge.GameMode is RivalGame raceCard ? raceCard.Progress(p) : $"{p.Points} PTS")</div>
@@ -114,12 +114,36 @@
                     <div class="kartKey">@(ready?"E   USE":rolling?"•••":"GET A CHEST")</div>
                 </div>
             }
+            @if(M.SnowView && me!=null && !M.MenuOpen)
+            {
+                @if(me.Eliminated)
+                {
+                    <div class="snowout">
+                        <div class="eyebrow">SNOWBALL HIT</div>
+                        <div class="snowtimer">Back in @System.Math.Max(1,(int)System.Math.Ceiling(me.SnowReturn-Time.Now))</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="snowaim @(me.DashReady>Time.Now?"charging":"")"><div class="snowdot"></div></div>
+                    @if(me.DashReady>Time.Now)
+                    {
+                        var loaded=(int)(100*System.Math.Clamp(1-(me.DashReady-Time.Now)/RivalGame.SnowDelay,0,1));
+                        <div class="snowload"><div style="width: @(loaded)%;"></div></div>
+                    }
+                    @if(me.SnowScored>0 && Time.Now-me.SnowScored<.7f)
+                    {
+                        <div class="snowpoint">HIT   +1</div>
+                    }
+                }
+            }
             <div class="clock challenge @theme">
                 <div class="eyebrow">@mode.Name</div>
                 <div class="count">@(mode is RivalGame { Mode:RivalMode.Fuse } ? M.RelayDeadline<=0?"10.0s":M.RelayDeadline<=Time.Now?"LETHAL":$"{M.RelayDeadline-Time.Now:0.0}s" : $"{Seconds(mode.Duration)}s")</div>
             </div>
             <div class="playhint @theme">
-                @if (me==null || me.Eliminated) { <div>Spectating</div> }
+                @if (M.SnowView && me!=null && me.Eliminated) { <div>Watching from the bleachers</div> }
+                else if (me==null || me.Eliminated) { <div>Spectating</div> }
                 else if (mode is RivalGame rivals)
                 {
                     <img class="hinticon" src="@($"/ui/{rivals.Icon}.png")"/>
@@ -144,6 +168,10 @@
                 {
                     <div class="arrow" style="@Pop(BeatAge)">@SignalRush.Directions[M.Signal].Prompt</div>
                 }
+                else if(M.CoinTaken)
+                {
+                    <div class="arrow">@M.Seats[M.CoinClaimant].DisplayName</div>
+                }
                 else
                 {
                     <img class="prompt" style="@PromptMotion" src="@(M.Signal==1 ? "/ui/items/coin.png" : "/ui/items/landmine.png")"/>
@@ -154,7 +182,7 @@
                 @if (me==null) { <div class="message">Spectating</div> }
                 else if (locked)
                 {
-                    <div class="message @(me.LastDelta>=0 ? "caught" : "missed")">@(me.LastDelta>0 ? $"Nice!   +{me.LastDelta}" : me.LastDelta==0 ? "Last grab   +0" : M.ModeIndex==1 ? "Mine!   −1" : "Miss!   −1")</div>
+                    <div class="message @(me.LastDelta>=0 ? "caught" : "missed")">@(me.LastDelta>0 ? $"Nice!   +{me.LastDelta}" : M.ModeIndex==1 ? "Mine!   −1" : "Miss!   −1")</div>
                 }
                 else if (M.ModeIndex==0)
                 {
@@ -163,6 +191,7 @@
                     <div class="button gold" onclick=@(()=>Respond(3))>S   ·   Down</div>
                     <div class="button gold" onclick=@(()=>Respond(1))>Right   ·   D</div>
                 }
+                else if(M.CoinTaken) { <div class="message">Coin taken!</div> }
                 else { <div class="button gold" onclick=@(()=>Respond(1))>Grab coin   ·   SPACE</div> }
             </div>
         }
@@ -250,10 +279,15 @@
                 else
                 {
                     <div class="eyebrow">@mode.Name</div>
-                    <div class="title">Results</div>
+                    var winners=M.Players.Where(p=>p.Placement==1 && p.Prize>0).ToArray();
+                    <div class="title">@(winners.Length==1 ? $"{winners[0].DisplayName} wins!" : winners.Length>1 ? "Joint winners!" : "Results")</div>
+                    @if(!M.Practice && M.Round<M.TotalRounds && M.Players.Count()>1)
+                    {
+                        <div class="small">Next round rolls in this order</div>
+                    }
                     @foreach(var p in M.Players.OrderBy(x=>x.Placement))
                     {
-                        var age=M.Elapsed-.08f*(M.Players.Count()-p.Placement);
+                        var age=M.Elapsed-.29f*(M.Players.Count()-p.Placement);
                         <div class="standing @(p.Placement==1 && p.Prize>0 ? "champion" : "")" style="@Reveal(age)">
                             <div class="name">@($"#{p.Placement}  {p.DisplayName}")</div>
                             <div>@(M.Survival ? $"{p.Points/1000f:0.0}s" : mode is RivalGame raceResult ? raceResult.Progress(p) : $"{p.Points} pts")</div>
@@ -264,6 +298,10 @@
                 }
             </div>
         }
+    }
+    else if(M.Aiming)
+    {
+        <div class="actions"><div class="message">@($"{PlayerItems.Info(M.AimItem).Name} · Mouse aim · Click fire · Q cancel · Misses spend the weapon")</div></div>
     }
     else
     {
@@ -496,6 +534,7 @@
     void SelectItem(int slot,CoveItem item,bool enabled)
     {
         if (!enabled) return;
+        if (BoardGameManager.RequiresAim(item)) { selected=-1; M.BeginAim(slot,item); return; }
         if (BoardGameManager.NeedsRival(item)) { selected=slot; return; }
         selected=-1;
         M.UseItem(slot,item,-1);
@@ -515,7 +554,7 @@
         TurnPhase.Strike or TurnPhase.BankPass or TurnPhase.MineHit => M.Result,
         TurnPhase.RoundComplete => "Round complete",
         TurnPhase.Finished => "Match over",
-        TurnPhase.ResolvingTile => M.Result,
+        TurnPhase.ResolvingTile or TurnPhase.HighTide => M.Result,
         TurnPhase.Moving => M.SecondDie>0 ? $"{M.Roll-M.SecondDie} + {M.SecondDie} = {M.Roll}   ·   {M.Left} left" : $"Rolled {M.Roll}   ·   {M.Left} left",
         TurnPhase.Rolling => $"Rolling…  {M.RollEffect}",
         TurnPhase.ChoosingBranch => $"{M.CurrentPlayer?.DisplayName} is choosing a route",
@@ -527,7 +566,7 @@
         if ( M?.Seats == null ) return 0;
         var hash = System.HashCode.Combine(M.Phase,M.Round,M.TotalRounds,M.Left,View.FreePan,Networking.IsActive,M.Result,M.Roll);
         hash = System.HashCode.Combine(hash,M.Altar,M.UsedItem,M.Mines,selected,M.SecondDie,Networking.IsHost);
-        hash=System.HashCode.Combine(hash,M.Bank,guide,M.Destination,M.Pot,M.Contestants);
+        hash=System.HashCode.Combine(hash,M.Bank,guide,M.Destination,M.Pot,M.Contestants,M.AimItem);
         if(M.Phase==TurnPhase.TrophyReward) hash=System.HashCode.Combine(hash,(int)(M.Elapsed*45));
         if(M.Phase==TurnPhase.Spin) hash=System.HashCode.Combine(hash,M.SpinIndex);
         if(M.Phase==TurnPhase.ResolvingTile) hash=System.HashCode.Combine(hash,M.AcquiredItem,(int)(System.Math.Min(.4f,M.Elapsed)*30));
@@ -536,11 +575,11 @@
         if(M.Ceremony) foreach(var player in M.Players) hash=System.HashCode.Combine(hash,player.MinigameWins);
         if (M.Phase==TurnPhase.ActiveMatch && M.Challenge?.GameMode is RivalGame { Mode:RivalMode.Barrage } && M.LocalPlayer is {} driver)
             hash=System.HashCode.Combine(hash,driver.Gear,driver.ItemReadyAt,driver.BoostUntil,M.MenuOpen,(int)(M.Elapsed*60));
-        if (M.ChallengeVisible) hash=System.HashCode.Combine(hash,M.ModeIndex,M.Beat,M.Signal,(int)(M.Elapsed*(M.Phase==TurnPhase.Roulette ? 60 : 20)));
+        if (M.ChallengeVisible) hash=System.HashCode.Combine(hash,M.ModeIndex,M.Beat,M.Signal,M.CoinClaimant,(int)(M.Elapsed*(M.Phase==TurnPhase.Roulette ? 60 : 20)));
         foreach ( var p in M.Players )
         {
             if (M.ChallengeVisible || M.Phase==TurnPhase.Battle) hash=System.HashCode.Combine(hash,p.Points,p.Placement,p.Prize,p.AnsweredBeat,p.Eliminated,p.LastDelta);
-            hash = System.HashCode.Combine(hash,p.Character,p.Inventory,p.ItemsUsed,M.RollEffect,p.CurrentTileIndex,p.Anchored);
+            hash = System.HashCode.Combine(hash,p.Character,p.Inventory,p.ItemsUsed,M.RollEffect,p.CurrentTileIndex,p.Anchored,p.RollOrder);
             hash = System.HashCode.Combine(hash,p.PlayerId,p.DisplayName,p.ColorTint,p.Coins,p.Trophies,p.Health,p.IsTurnActive);
         }
         return hash;

@@ -103,7 +103,7 @@ public sealed partial class RivalGame
             float arc=Math.Clamp(age/.42f,0,1);
             float h=Max(ground,releaseHeight*(1-arc)+ground*arc+89*Sin(arc*PI));
             match.Objective=next.WithZ(h);
-            // A free larva can remain lethal indefinitely. Jumping dodges the bite.
+            // A free larva can remain lethal indefinitely.
             if(age<.36f || (next-target).Length>41 || Abs(prey.ArenaPosition.z+prey.JumpHeight-h)>48)
                 return false;
             carrier=prey;
@@ -126,8 +126,8 @@ public sealed partial class RivalGame
     public string RelayHint(PartyPlayerState me)
     {
         if(match.Carrier==me.Seat) return me.DashReady>Time.Now?"Attached!   ·   Get ready to throw":"Attached!   ·   E / Click to throw at nearest rival";
-        if(match.HuntedSeat==me.Seat) return "It’s chasing you!   ·   WASD run   ·   Space jump";
-        return match.Carrier<0?"Keep clear of the maggot":"Stay away from the carrier   ·   WASD move   ·   Space jump";
+        if(match.HuntedSeat==me.Seat) return "It’s chasing you!   ·   WASD run";
+        return match.Carrier<0?"Keep clear of the maggot":"Stay away from the carrier   ·   WASD move";
     }
 }
 

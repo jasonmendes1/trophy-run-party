@@ -111,10 +111,14 @@ public sealed partial class BoardGameManager
         return $"{sign.Label}   ·   {sign.Effect}";
     }
 
-    public string ShiftTrophy()
+    [Sync(SyncFlags.FromHost)] public int PreviousAltar { get; private set; }
+    public const float CupLanding=2.85f;
+    string ShiftTrophy()
     {
+        PreviousAltar=Altar;
         MoveTrophy();
         PlayCue("tide");
+        PlayCue("chest",CupLanding);
         return $"High tide! Kraken Cup moved to {TrophyLocation}";
     }
 
@@ -124,6 +128,7 @@ public sealed partial class BoardGameManager
         if(targets.Length==0) return "Warp blocked • No other location";
         var target=targets[Game.Random.Int(0,targets.Length-1)];
         player.CurrentTileIndex=target.CurrentTileIndex;
+        CollectCoins(player);
         PlayCue("warp");
         return $"Warped to {target.DisplayName}";
     }

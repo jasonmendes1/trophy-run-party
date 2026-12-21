@@ -19,6 +19,13 @@
                     <div class="kicker">@(page==0?"CLASSICS":page==1?"PVP ARENA":"PVP + RACES")</div>
                     <div class="return" onclick=@(()=>page=(page+1)%3)>Next ›</div>
                 </div>
+                @if(page==1)
+                {
+                    int snow=M.Challenge.GameCount-1;
+                    <div class="launch" onclick=@(()=>Practice(snow))>
+                        <img src="/ui/items/snowball.png"/><div>@M.Challenge.GameAt(snow).Name</div><div class="chev">›</div>
+                    </div>
+                }
                 @for(int i=page*5;i<System.Math.Min(M.Challenge.GameCount,page*5+5);i++)
                 {
                     int game=i;
@@ -96,13 +103,14 @@
     {
         <div class="openmenu" onclick=@BackToHarbor>‹ Main menu</div>
     }
+    <div class="help audioOpen" onclick=@(()=>audioOpen=true)>Sound</div>
     <div class="help" onclick=@(()=>help=true)>?   How to play</div>
 }
 else if(M!=null && !M.Ceremony && !M.MenuOpen)
 {
     <div class="openmenu" onclick=@Toggle><div class="hotkey">M</div> Menu</div>
 }
-@if(M!=null && (M.MenuOpen || help || confirm))
+@if(M!=null && (M.MenuOpen || audioOpen || help || confirm))
 {
     <div class="veil">
         <div class="sheet">
@@ -113,6 +121,11 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
                 <div class="note">@(Networking.IsActive && Networking.IsHost ? "All players will disconnect." : "Your progress in this session will be lost.")</div>
                 <div class="launch primary" onclick=@(()=>confirm=false)>Cancel</div>
                 <div class="return" onclick=@Exit>Confirm and leave</div>
+            }
+            else if(audioOpen)
+            {
+                <SoundSettings />
+                <div class="launch primary" onclick=@(()=>audioOpen=false)>Back</div>
             }
             else if(help)
             {
@@ -127,6 +140,7 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
             {
                 <div class="kicker">@(Networking.IsActive?"ONLINE   •   MATCH CONTINUES":"SOLO   •   PAUSED")</div>
                 <div class="launch primary" onclick=@Toggle>Resume</div>
+                <div class="launch" onclick=@(()=>audioOpen=true)>Sound settings</div>
                 <div class="launch" onclick=@(()=>help=true)>How to play</div>
                 @if(!Networking.IsActive || !Networking.IsHost)
                 {
@@ -141,7 +155,7 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
 @code {
     public BoardGameManager M {get;set;}
     int page=1;
-    bool arcade,help,confirm;
+    bool arcade,help,confirm,audioOpen;
     void BackToHarbor() => Game.ChangeScene("scenes/harbor.scene");
     protected override void OnAfterTreeRender(bool firstTime)
     {
@@ -159,7 +173,7 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
     };
     void Toggle()
     {
-        help=confirm=false;
+        audioOpen=help=confirm=false;
         M.ToggleGameMenu();
     }
     void Practice(int game)
@@ -168,7 +182,7 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
     }
     void Exit()
     {
-        confirm=help=arcade=false;
+        audioOpen=confirm=help=arcade=false;
         M.ExitFromMenu();
     }
     TurnPhase last;
@@ -178,7 +192,7 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
         if(M==null) return;
         if(last!=M.Phase)
         {
-            if(last==TurnPhase.WaitingForPlayers || M.Ceremony) help=confirm=false;
+            if(last==TurnPhase.WaitingForPlayers || M.Ceremony) audioOpen=help=confirm=false;
             if(M.Ceremony || Networking.IsActive) arcade=false;
             last=M.Phase;
         }
@@ -188,7 +202,7 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
     {
         if(M?.Seats==null)return 0;
         int hash=System.HashCode.Combine(M.Phase,M.TotalRounds,M.MenuOpen,arcade,help,confirm,Networking.IsActive,Networking.IsHost);
-        hash=System.HashCode.Combine(hash,page);
+        hash=System.HashCode.Combine(hash,page,audioOpen);
         foreach(var p in M.Players) hash=System.HashCode.Combine(hash,p.PlayerId,p.Character,p.ColorTint,p.DisplayName);
         return hash;
     }

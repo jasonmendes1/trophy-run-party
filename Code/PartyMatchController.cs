@@ -10,7 +10,7 @@ public sealed class PartyMatchController
     public const float ReelStop = 2.45f;
     public const float RouletteSeconds = ReelStop + 1f;
     public const int Countdown = 3;
-    public const int ResultsSeconds = 5;
+    public const int ResultsSeconds = 10;
 
     public PartyMatchController(BoardGameManager match)
     {
@@ -35,9 +35,12 @@ public sealed class PartyMatchController
 
     public void Award()
     {
-        foreach(var score in GameMode.GetPlacements())
+        // Tied scores share the prize, but each player needs a unique turn.
+        int order=0;
+        foreach(var score in GameMode.GetPlacements().OrderBy(s=>s.Place).ThenBy(s=>s.Seat))
         {
             var p=match.Seats[score.Seat];
+            if(!match.Practice) p.RollOrder=order++;
             p.Placement=score.Place;
             p.Prize=score.Coins;
             p.Coins+=p.Prize;
@@ -64,10 +67,13 @@ public sealed partial class BoardGameManager
     public bool ChallengeVisible => InArena || Phase==TurnPhase.Roulette;
     public PartyPlayerState LocalPlayer => Players.FirstOrDefault(p=>p.PlayerId==Connection.Local.Id);
 
+    [Sync(SyncFlags.FromHost)] public int CoinClaimant { get; private set; } = -1;
+    public bool CoinTaken => Challenge?.GameMode is FuseWatch && Signal==1 && CoinClaimant>=0;
+
     void NextSignal()
     {
         Beat++;
-        if(Phase==TurnPhase.ActiveMatch && Challenge.GameMode is FuseWatch race) race.BeginBeat();
+        CoinClaimant=-1;
         bool fourWay=Phase==TurnPhase.ActiveMatch && Challenge.GameMode is SignalRush;
         Signal=Game.Random.Int(0,fourWay ? SignalRush.Directions.Length-1 : 1);
         PlayCue("signal");
@@ -76,10 +82,15 @@ public sealed partial class BoardGameManager
     [Rpc.Host]
     public void Answer(int round,int beat,int input)
     {
-        if (ActionMode || Phase!=TurnPhase.ActiveMatch || round!=Round || beat!=Beat || input<0 || input>=SignalRush.Directions.Length ||
+        if (CoinTaken || beat<=0 || ActionMode || Phase!=TurnPhase.ActiveMatch || round!=Round || beat!=Beat || input<0 || input>=SignalRush.Directions.Length ||
             Elapsed>=Challenge.GameMode.Duration || Elapsed>=Beat*PartyMatchController.BeatSeconds) return;
         var p=Players.FirstOrDefault(x=>x.PlayerId==Rpc.Caller.Id);
         if (p==null || p.AnsweredBeat==beat || (ModeIndex==1 && input!=1)) return;
+        if(Challenge.GameMode is FuseWatch && Signal==1)
+        {
+            CoinClaimant=p.Seat;
+            PlayCue("coin");
+        }
         p.AnsweredBeat=beat;
         p.LastAnswer=input;
         p.LastDelta=Challenge.GameMode.Score(Signal,input);
@@ -90,7 +101,7 @@ public sealed partial class BoardGameManager
     {
         if(Phase!=TurnPhase.ActiveMatch || LocalPlayer==null) return;
         if(ActionMode) { SendArenaInput(); return; }
-        if(LocalPlayer.AnsweredBeat==Beat) return;
+        if(CoinTaken || LocalPlayer.AnsweredBeat==Beat) return;
         if(ModeIndex==0)
         {
             for(int i=0;i<SignalRush.Directions.Length;i++)
@@ -148,7 +159,7 @@ public sealed partial class BoardGameManager
                     break;
                 }
                 if(Round>=TotalRounds) RevealBonus(0);
-                else {Round++;Begin(Players.First());}
+                else {Round++;Begin(TurnOrder.First());}
                 break;
         }
     }

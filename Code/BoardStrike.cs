@@ -11,7 +11,7 @@ public sealed partial class BoardGameManager
     public const int LavaDamage = 20, ShipDamage = 30;
     public static int WeaponDamage(CoveItem item) => item switch
     {
-        CoveItem.Sniper => 25, CoveItem.Shotgun => 40, CoveItem.BoxingGlove => 55,
+        CoveItem.Cannonball => 40, CoveItem.Sniper => 25, CoveItem.Shotgun => 40, CoveItem.BoxingGlove => 55,
         _ => 0
     };
 
@@ -19,11 +19,11 @@ public sealed partial class BoardGameManager
     string StartStrike(PartyPlayerState victim, CoveItem weapon)
     {
         Weapon = weapon;
-        VictimSeat = victim.Seat;
-        StrikeTile = victim.CurrentTileIndex;
+        VictimSeat = victim?.Seat ?? -1;
+        StrikeTile = victim?.CurrentTileIndex ?? -1;
         StrikeLanded = false;
         Result = Hazard ? (Eruption ? "Volcano erupting!" : "Incoming cannonball!")
-            : $"{PlayerItems.Info(weapon).Name} • {victim.DisplayName}";
+            : $"{PlayerItems.Info(weapon).Name} • {victim?.DisplayName ?? "Miss!"}";
         Enter(TurnPhase.Strike);
         // Line up the first transient with the muzzle flash or glove swing.
         if (Eruption) PlayCue("eruption");
@@ -33,7 +33,7 @@ public sealed partial class BoardGameManager
             PlayCue("flyby", ContactTime - .61f);
         }
         else PlayCue(weapon switch {
-            CoveItem.Sniper => "rifle", CoveItem.Shotgun => "scatter", _ => "swing"
+            CoveItem.Cannonball => "broadside", CoveItem.Sniper => "rifle", CoveItem.Shotgun => "scatter", _ => "swing"
         }, ContactTime - .18f);
         return Result;
     }
@@ -41,17 +41,21 @@ public sealed partial class BoardGameManager
     void TickStrike()
     {
         if (Elapsed < ContactTime) return;
-        var victim = Seats[VictimSeat];
+        var victim = VictimSeat<0 ? null : Seats[VictimSeat];
         if (!StrikeLanded)
         {
             StrikeLanded = true;
-            if (victim.Occupied)
+            if (victim==null) Result = "Miss!";
+            else if (victim.Occupied)
             {
                 int damage = Hazard ? (Eruption ? LavaDamage : ShipDamage) : WeaponDamage(Weapon);
                 string source = Hazard ? (Eruption ? "Lava" : "Ship cannon") : PlayerItems.Info(Weapon).Name;
-                Result = $"{source} • {victim.DisplayName} • {victim.Damage(damage)}";
+                Result = $"{source} • {victim.DisplayName} • {Damage(victim,damage)}";
                 switch (Weapon)
                 {
+                    case CoveItem.Cannonball:
+                        PlayCue("timber");
+                        break;
                     case CoveItem.Sniper:
                         PlayCue("bullet");
                         PlayCue("brass", .4f);

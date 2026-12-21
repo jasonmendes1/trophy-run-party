@@ -78,7 +78,7 @@ public sealed partial class BoardGameManager
         if (Phase != TurnPhase.WaitingForRoll || UsedItem || Rpc.Caller.Id != CurrentPlayer?.PlayerId) return;
         var player = CurrentPlayer;
         var item = player.Inventory[slot];
-        if (item == CoveItem.None || item != expected) return;
+        if (item == CoveItem.None || item != expected || RequiresAim(item)) return;
         var rival = Players.FirstOrDefault(p=>p.Seat == targetSeat && p!=player);
         var remaining=player.Inventory.Remove(slot);
         string effect;
@@ -92,6 +92,8 @@ public sealed partial class BoardGameManager
                 int origin = player.CurrentTileIndex;
                 player.CurrentTileIndex = rival.CurrentTileIndex;
                 rival.CurrentTileIndex = origin;
+                CollectCoins(player);
+                CollectCoins(rival);
                 PlayCue("swap");
                 effect = $"Swapped with {rival.DisplayName}";
                 break;
@@ -115,6 +117,7 @@ public sealed partial class BoardGameManager
                     t.NextTiles.Any(n => n.TileId==Altar || n.NextTiles.Any(x=>x.TileId==Altar))).ToArray();
                 if (approaches.Length == 0) return;
                 player.CurrentTileIndex = approaches[Game.Random.Int(0,approaches.Length-1)].TileId;
+                CollectCoins(player);
                 PlayCue("warp");
                 effect = "Warped near the Kraken Cup";
                 break;
@@ -133,11 +136,12 @@ public sealed partial class BoardGameManager
 
     void Arrive()
     {
+        CollectCoins(CurrentPlayer);
         if (Mined(Destination))
         {
             PlayCue("mine");
             Mines &= ~(1UL << Destination);
-            Result = "Landmine  ·  " + CurrentPlayer.Damage(25);
+            Result = "Landmine  ·  " + Damage(CurrentPlayer,25);
             if (CurrentPlayer.CurrentTileIndex == BoardBuilder.Graveyard)
             {
                 Left = 0;

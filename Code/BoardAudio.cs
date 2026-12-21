@@ -30,6 +30,7 @@ public sealed partial class BoardGameManager
 
         var sound = Sound.PlayFile(file, delay: delay);
         if (!sound.IsValid()) return;
+        sound.TargetMixer = CoveAudio.Effects.Target;
         sound.ListenLocal = true;
         sound.SpacialBlend = 0;
         sound.DistanceAttenuation = false;

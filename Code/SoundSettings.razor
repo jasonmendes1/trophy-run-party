@@ -1,0 +1,22 @@
+@using Sandbox.UI
+@inherits Panel
+
+<root>
+    <div class="audioTitle">Sound settings</div>
+    @foreach(var channel in new[] { CoveAudio.Effects, CoveAudio.Music })
+    {
+        <div class="level">
+            <div>@(channel==CoveAudio.Music ? "Music" : "Sound effects")</div>
+            <div class="percent">@(channel.Percent)%</div>
+        </div>
+        <div class="sliderRow">
+            <div class="rail"><div class="amount" style="width: @(channel.Percent)%;"></div></div>
+            <div class="knob" style="left: @(channel.Percent)%;"></div>
+            <VolumeSlider Channel=@channel />
+        </div>
+    }
+</root>
+
+@code {
+    protected override int BuildHash() => System.HashCode.Combine(CoveAudio.Effects.Percent,CoveAudio.Music.Percent);
+}

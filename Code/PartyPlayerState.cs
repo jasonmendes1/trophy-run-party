@@ -15,20 +15,13 @@ public sealed class PartyPlayerState : Component
     [Sync(SyncFlags.FromHost)] public int Trophies { get; set; }
     [Sync(SyncFlags.FromHost)] public int Health { get; set; } = 100;
     [Sync(SyncFlags.FromHost)] public bool IsTurnActive { get; set; }
+    // Board duels reset challenge scores, but must preserve this round's roll order.
+    [Sync(SyncFlags.FromHost)] public int RollOrder { get; set; }
     [Sync(SyncFlags.FromHost)] public int MinigameWins { get; set; }
     [Sync(SyncFlags.FromHost)] public PlayerItems Inventory { get; set; }
     [Sync(SyncFlags.FromHost)] public bool Anchored { get; set; }
     [Sync(SyncFlags.FromHost)] public int ItemsUsed { get; set; }
     [Sync(SyncFlags.FromHost)] public int DamageTaken { get; set; }
-    public string Damage(int amount)
-    {
-        DamageTaken += Math.Min(Health,amount);
-        Health -= amount;
-        if (Health > 0) return $"-{amount} HP";
-        Health = 100;
-        CurrentTileIndex = BoardBuilder.Graveyard;
-        return "Respawned at the graveyard";
-    }
     [Sync(SyncFlags.FromHost)] public int Points { get; set; }
     [Sync(SyncFlags.FromHost)] public int AnsweredBeat { get; set; }
     [Sync(SyncFlags.FromHost)] public int LastAnswer { get; set; }
@@ -72,6 +65,7 @@ public sealed class PartyPlayerState : Component
     [Sync(SyncFlags.FromHost)] public bool Drifting {get;set;}
     [Sync(SyncFlags.FromHost)] public int Cargo {get;set;}
     [Sync(SyncFlags.FromHost)] public float StunnedUntil {get;set;}
+    [Sync(SyncFlags.FromHost)] public float PunchReady {get;set;}
     internal int ShoveHits;
     [Sync(SyncFlags.FromHost)] public bool DriftReady {get;set;}
     [Sync(SyncFlags.FromHost)] public bool Drafting {get;set;}
@@ -82,10 +76,13 @@ public sealed class PartyPlayerState : Component
     internal float VerticalSpeed, JumpReady;
     internal Vector3 Steering, Impulse;
     internal float InputUntil;
+    [Sync(SyncFlags.FromHost)] public float SnowReturn {get;set;}
+    [Sync(SyncFlags.FromHost)] public float SnowScored {get;set;}
     internal int DashHits, TurnInput;
     public void ResetChallenge()
     {
-        StunnedUntil=0;
+        SnowReturn=SnowScored=0;
+        StunnedUntil=PunchReady=ActedAt=LeapUntil=0;
         ClearGrab();
         ShoveHits=0;
         Hull=RivalGame.FullHull;
@@ -110,6 +107,7 @@ public sealed class PartyPlayerState : Component
     public void ResetMatch()
     {
         ResetChallenge();
+        RollOrder = Seat;
         CurrentTileIndex = Trophies = DamageTaken = MinigameWins = 0;
         Anchored = false;
         Inventory = default;

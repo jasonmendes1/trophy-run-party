@@ -27,21 +27,31 @@ public sealed partial class BoardView
     void RivalScene()
     {
         rivalUsed=0;
+        if(!match.SnowView) ResetSnowView();
+        if(match.Aiming) DrawAim();
+        DrawCupGuide();
+        DrawCupChest();
+        if(!match.ChallengeVisible && !match.Ceremony && match.Phase!=TurnPhase.WaitingForPlayers) ShowDroppedCoins();
         if(Striking) StrikeEffects();
         if(!match.InArena || match.Challenge.GameMode is not RivalGame { Mode:RivalMode.Ink }) Array.Clear(inkOwners);
         if(match.InArena && !OnPodium && match.Challenge.GameMode is RivalGame game)
         {
-            if(game.Race) TrackView(game);
+            if(game.Mode==RivalMode.Snowball) SnowViewFrame();
+            else if(game.Race) TrackView(game);
             else DuelView(game);
-            if(!game.Race) foreach(var shot in match.Shots)
+            if(!game.Race && game.Mode!=RivalMode.Snowball) foreach(var shot in match.Shots)
             {
                 var at=shot.At(Time.Now);
                 if(game.Mode==RivalMode.Mines)
                 {
-                    Place(mineModel,at+Vector3.Up*22,Color.White,Vector3.One*43/mineModel.Bounds.Size.z);
+                    at+=Vector3.Up*12;
+                    float toss=Math.Clamp((Time.Now-shot.Born)/.22f,0,1);
+                    var hand=match.Seats[shot.Owner].ArenaPosition+Vector3.Up*48;
+                    var mine=Vector3.Lerp(hand,at+Vector3.Up*22,toss)+Vector3.Up*(220*toss*(1-toss));
+                    Place(mineModel,mine,Color.White,Vector3.One*43/mineModel.Bounds.Size.z);
                     float pulse=1+.09f*MathF.Sin(19*Time.Now);
-                    Place(Asset(CoveMesh.Layer.Warning),at,Color.White*pulse,Vector3.One*148/CoinRain.BlastRadius);
-                    Disc(at+Vector3.Up*4,296*Math.Clamp((Time.Now-shot.Born)/1.6f,0,1),new Color(1,.17f,.08f));
+                    Place(Asset(CoveMesh.Layer.Warning),at,Color.White*pulse,Vector3.One*RivalGame.MineRadius/CoinRain.BlastRadius);
+                    Disc(at+Vector3.Up*4,2*RivalGame.MineRadius*Math.Clamp((Time.Now-shot.Born)/RivalGame.MineFuse,0,1),new Color(1,.17f,.08f));
                 }
                 else
                 {
@@ -85,6 +95,8 @@ public sealed partial class BoardView
             for(int i=0;i<8;i++)
                 Disc(point+up*6+Rotation.FromYaw(Time.Now*53+i*45)*Vector3.Forward*(size*.46f),13,Color.White,10);
         }
+        if(mode==RivalMode.Mines) ShowRecords();
+        if(mode==RivalMode.Crown) ShowPunches();
         if(mode is not (RivalMode.Crown or RivalMode.Fuse)) return;
         var owner=match.Combatants.FirstOrDefault(p=>p.Seat==match.Carrier);
         if(mode==RivalMode.Fuse){ShowLarva(owner);return;}

@@ -2,18 +2,15 @@ using System;
 
 public sealed partial class BoardView
 {
-    // Each player can answer independently, even on the last frame of a beat.
     sealed class GrabLane
     {
         public int Answer, Points, Delta, Direction;
         public float Start=-10;
-        public ModelRenderer Pickup;
         public readonly List<ModelRenderer> Rays=new();
         public TextRenderer Score;
 
         public void Destroy()
         {
-            Pickup?.GameObject.Destroy();
             Score?.GameObject.Destroy();
             foreach(var ray in Rays) ray.GameObject.Destroy();
         }
@@ -60,28 +57,6 @@ public sealed partial class BoardView
         bool good=lane.Delta>=0;
         var side=new Vector3(0,lane.Direction,0);
         var contact=pos+side*42+Vector3.Up*95;
-        if(match.Challenge.GameMode is FuseWatch && match.Beat>0)
-        {
-            bool coin=match.Signal==1;
-            var model=coin ? Asset(CoveMesh.Layer.GoldCoin) : mineModel;
-            var item=lane.Pickup??=Prop("Fuse Watch pickup",model);
-            bool caught=lane.Answer==match.Beat;
-            item.Enabled=caught ? age<.14f : match.Phase==TurnPhase.ActiveMatch;
-            if(item.Enabled)
-            {
-                if(item.Model!=model) item.Model=model;
-                float beatAge=match.Elapsed-(match.Beat-1)*PartyMatchController.BeatSeconds;
-                float enter=Math.Clamp(beatAge/.19f,0,1);
-                float pull=caught ? age/.14f : 0;
-                var hover=pos+new Vector3(34,-53,113+6*MathF.Sin(beatAge*7));
-                item.WorldPosition=Vector3.Lerp(hover,contact,pull*pull);
-                float size=coin ? 1.24f : 52/MathF.Max(1,model.Bounds.Size.y);
-                float pulse=coin ? 1 : 1+.08f*MathF.Sin(beatAge*23);
-                item.WorldScale=Vector3.One*size*pulse*(caught ? 1-.7f*pull : enter+.32f*MathF.Sin(enter*MathF.PI));
-                item.WorldRotation=Rotation.FromPitch(-36)*Rotation.FromYaw(beatAge*(coin?190:58));
-                item.Tint=coin ? new Color(1.6f,1.4f,1) : new Color(1.7f,.7f,.7f);
-            }
-        }
         if(lane.Score==null) return 0;
         float impact=age-(rain ? 0 : .14f);
         if(!rain && age<.65f)

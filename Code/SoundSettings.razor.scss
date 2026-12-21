@@ -1,0 +1,14 @@
+SoundSettings {
+    width:100%; flex-direction:column; padding:0 12px 6px;
+    color:#fff9ed; font-size:23px; font-weight:800;
+    .audioTitle { align-self:center; font-size:34px; font-weight:900; margin-bottom:16px; }
+    .level { justify-content:space-between; align-items:center; }
+    .percent { color:#72efdb; }
+    .sliderRow { position:relative; height:48px; align-items:center; margin:0 6px 12px; }
+    .rail { position:absolute; left:0; right:0; height:14px; border-radius:8px; background-color:#294b73; }
+    .amount { border-radius:8px; height:100%; background-color:#62e8d4; }
+    .knob { position:absolute; width:30px; height:30px; margin-left:-15px; border-radius:50%;
+        background-color:#ffcf37; border:3px solid #fff2ae; box-shadow:0 3px 0 #c6680a; }
+    .sliderRow:hover .knob { background-color:#ffe98a; transform:scale(1.1); }
+    VolumeSlider { position:absolute; width:100%; height:100%; pointer-events:all; cursor:pointer; }
+}

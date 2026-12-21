@@ -14,6 +14,7 @@ public sealed partial class BoardView
         if(file==null)return null;
         var sound=Sound.PlayFile(file);
         if(!sound.IsValid())return null;
+        sound.TargetMixer=CoveAudio.Effects.Target;
         sound.ListenLocal=true;
         sound.SpacialBlend=0;
         sound.DistanceAttenuation=false;
@@ -73,7 +74,7 @@ public sealed partial class BoardView
             if(!rushingAir.IsValid() || !rushingAir.IsPlaying)rushingAir=KartSound("air",0);
             if(rushingAir.IsValid())
             {
-                rushingAir.Volume=(speed-.32f)*.42f;
+                rushingAir.Volume=(speed-.32f)*.27f;
                 rushingAir.Pitch=.6f+speed*.55f;
             }
         }
@@ -83,7 +84,7 @@ public sealed partial class BoardView
         if(motor.IsValid())
         {
             motor.Pitch=revs;
-            motor.Volume=.19f+.15f*speed;
+            motor.Volume=.14f+.10f*speed;
         }
         if(p.Drifting || p.SpinUntil>Time.Now)
         {

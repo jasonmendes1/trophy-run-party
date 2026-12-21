@@ -7,7 +7,12 @@
     <div class="port">
         <img class="title" src="/ui/menu/title.png"/>
         <div class="deck">
-            @if (help)
+            @if (audioOpen)
+            {
+                <SoundSettings />
+                <button class="gold" onclick=@(()=>audioOpen=false)>Back</button>
+            }
+            else if (help)
             {
                 <div class="caption">HOW TO PLAY</div>
                 <div class="guide">Press Space to roll. Hold H to see what each space does.</div>
@@ -24,6 +29,10 @@
             }
         </div>
     </div>
+    @if (!audioOpen && !help)
+    {
+        <button class="audioOpen" onclick=@(()=>audioOpen=true)>Sound</button>
+    }
     <button class="back" onclick=@Quit>‹   Back to s&amp;box</button>
 </root>
 
@@ -32,7 +41,7 @@
     protected override void OnUpdate() => music.Update();
     protected override void OnDisabled() => music.Stop();
 
-    bool help;
+    bool help, audioOpen;
     internal static bool OpenArcade;
     public void Launch(bool arcade)
     {
@@ -40,5 +49,5 @@
         Game.ChangeScene("scenes/minimal.scene");
     }
     void Quit() => Game.Close();
-    protected override int BuildHash() => help.GetHashCode();
+    protected override int BuildHash() => System.HashCode.Combine(help,audioOpen);
 }

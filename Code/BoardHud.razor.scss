@@ -212,3 +212,27 @@ BoardHud {
     .loaded .kartKey { color:#291d26; background-color:#ffce55; font-size:18px; }
     .loaded.kartSlot { border-color:#ffe888; }
 }
+
+BoardHud {
+    .artwork.snowball { background-color:#268bcb; }
+    .snowaim {
+        position:absolute; width:24px; height:24px; border-radius:20px;
+        border:2px solid #ffffff; box-shadow:0 0 3px 2px #092242bf;
+        justify-content:center; align-items:center;
+    }
+    .snowdot { width:6px; height:6px; border-radius:5px; background-color:white; box-shadow:0 0 2px 2px #08294f; }
+    .snowaim.charging { opacity:.58; }
+    .snowload {
+        position:absolute; top:53%; width:58px; height:6px;
+        background-color:#092242d9; border-radius:4px;
+    }
+    .snowload > div { background-color:#7af1ff; height:100%; border-radius:4px; }
+    .snowpoint { position:absolute; bottom:54%; font-size:26px; font-weight:900; color:#ffdf66; text-shadow:0 2px 3px #142947; }
+    .snowout {
+        position:absolute; flex-direction:column; align-items:center;
+        background-color:#0b2443ee; border-radius:18px; border:2px solid #73d3ff;
+        padding:18px 42px; gap:4px;
+    }
+    .snowtimer { font-size:38px; font-weight:900; }
+    .playhint.snowball { font-size:18px; }
+}

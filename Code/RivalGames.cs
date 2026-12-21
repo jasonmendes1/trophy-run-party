@@ -1,6 +1,6 @@
 using System;
 
-public enum RivalMode { Broadside, Crown, Fuse, Ink, Hill, Pearl, Mines, Hurdles, Gates, Barrage }
+public enum RivalMode { Broadside, Crown, Fuse, Ink, Hill, Pearl, Mines, Hurdles, Gates, Barrage, Snowball }
 public record struct ArenaShot(int Owner,Vector3 Start,Vector3 Velocity,float Born)
 {
     public Vector3 At(float time) => Start+Velocity*Math.Max(0,time-Born);
@@ -20,8 +20,8 @@ public sealed partial class RivalGame : ActionMinigame
 {
     public readonly RivalMode Mode;
     public RivalGame(BoardGameManager m,RivalMode mode):base(m) => Mode=mode;
-    public bool Race => (int)Mode>=(int)RivalMode.Hurdles;
-    public override int Duration => Mode==RivalMode.Barrage ? 120 : Mode==RivalMode.Fuse ? 85 : Race ? 50 : 35;
+    public bool Race => Mode is RivalMode.Hurdles or RivalMode.Gates or RivalMode.Barrage;
+    public override int Duration => Mode==RivalMode.Snowball ? 60 : Mode==RivalMode.Barrage ? 120 : Mode==RivalMode.Fuse ? 85 : Race ? 50 : 35;
     static readonly (string Name,string Icon,string Goal,string Verb)[] Cards={
         ("Broadside Bay","items/cannonball","Sink rival ships · 1 point per sinking","Volley"),
         ("Crown Corsairs","items/trophy","Steal the crown and hold it","Snatch"),
@@ -29,10 +29,11 @@ public sealed partial class RivalGame : ActionMinigame
         ("Ink Raiders","crew/inky","Own the most tiles at the buzzer","Splash"),
         ("Tide King","spaces/star","Control the moving gold circle","Shove"),
         ("Pearl Heist","items/hook","Hook pearls before your rivals","Cast"),
-        ("Mine Dancers","items/landmine","Trap rivals in timed blasts","Plant"),
+        ("Mine Dancers","items/landmine","Hold the gold record solo • Blast rivals off","Toss"),
         ("Jetty Jump","crew/skipper","Leap hurdles and grab rivals","Grab"),
         ("Reef Rally","items/warpportal","Fly through the rings","Bank"),
-        ("Corsair Karts","karts/chest","Win the three-lap grand prix","Use item")
+        ("Corsair Karts","karts/chest","Win the three-lap grand prix","Use item"),
+        ("Snowball Dodgeball","items/snowball","Each hit scores 1 point • Respawn in 3 seconds","Throw")
     };
     public override string Name=>Cards[(int)Mode].Name;
     public string Icon=>Cards[(int)Mode].Icon;
@@ -41,9 +42,11 @@ public sealed partial class RivalGame : ActionMinigame
     public bool Parkour=>Mode is RivalMode.Crown or RivalMode.Fuse;
     public bool Vehicle=>Mode is RivalMode.Broadside or RivalMode.Gates or RivalMode.Barrage;
     public override string Controls=>Mode switch {
-        RivalMode.Fuse=>"WASD run · Space jump · E / Click throw · 10s per maggot",
-        RivalMode.Crown=>"WASD move · Hold Space to jump · E snatch",
+        RivalMode.Snowball=>"Mouse aim · Click throw · WASD move · Space jump",
+        RivalMode.Fuse=>"WASD run · E / Click throw · 10s per maggot",
+        RivalMode.Crown=>"WASD move · Space jump · E steal · Click punch",
         RivalMode.Broadside=>"W/S sail · A/D rudder · E fire both sides",
+        RivalMode.Mines=>"WASD run · E / Click toss ahead · +3 per hit · +1/s solo",
         RivalMode.Pearl=>"A/D slide · E cast · Space reel early · Avoid red",
         RivalMode.Gates=>"W climb · S dive · A/D bank · Fly through rings",
         RivalMode.Barrage=>"W gas · S brake/reverse · A/D steer · Space drift · Mouse look · R center · E item",
@@ -57,6 +60,8 @@ public sealed partial class RivalGame : ActionMinigame
     };
     public string Hint(PartyPlayerState p)
     {
+        if(Mode==RivalMode.Snowball)
+            return p.ShieldUntil>Time.Now ? "Spawn shield • Throw to cancel" : Controls;
         if(p.StunnedUntil>Time.Now)return $"Stunned  ·  {p.StunnedUntil-Time.Now:0.0}s";
         if(Race)
         {
@@ -75,16 +80,24 @@ public sealed partial class RivalGame : ActionMinigame
             return $"#{rank} / {match.Combatants.Count()}   ·   {prompt}";
         }
         if(Mode==RivalMode.Fuse) return RelayHint(p);
-        if(Mode==RivalMode.Crown && match.Carrier<0) return "Climb pink → purple → gold  ·  Hold Space to jump";
+        if(Mode==RivalMode.Crown)
+        {
+            string goal=match.Carrier<0 ? "Climb to gold" : match.Carrier==p.Seat ? "Keep the crown" : "E steal";
+            string punch=p.PunchReady>Time.Now ? $"Punch {p.PunchReady-Time.Now:0.0}s" : "Click punch";
+            return $"{goal}  ·  Hold Space to jump  ·  {punch}";
+        }
+        if(Mode==RivalMode.Mines)
+        {
+            string mine=p.DashReady>Time.Now ? $"Reload {p.DashReady-Time.Now:0.0}s" : "E / Click toss";
+            return $"Gold +1/s solo  ·  Hit +3  ·  {mine}  ·  Record shifts in {7-(int)match.Elapsed%7}s";
+        }
         if(Mode==RivalMode.Pearl) return Controls;
         if(Mode==RivalMode.Broadside && p.Hull==0) return $"Ship sunk!   ·   Returning in {Math.Max(0,RespawnDelay-Time.Now+p.SinkStarted):0.0}s";
         if(Mode==RivalMode.Broadside) return Controls+(p.DashReady>Time.Now?" · Reloading":" · Ready");
         string action=p.DashReady>Time.Now ? $"{Verb} {p.DashReady-Time.Now:0.0}s" : $"E / Click {Verb}";
         string status=Mode switch {
-            RivalMode.Crown=>match.Carrier==p.Seat?"Run!":"Take the crown",
             RivalMode.Hill=>"Hold gold alone",
             RivalMode.Ink=>"Paint by running",
-            RivalMode.Mines=>"Jump over blasts",
             _=>$"{(int)(100*p.ArenaPosition.x/Finish)}%  ·  Hold W"
         };
         var cpu=match.DummySeat>=0 ? $"   ·   CPU {Progress(match.Seats[match.DummySeat])}" : "";
@@ -148,6 +161,7 @@ public sealed partial class RivalGame : ActionMinigame
         }
         if(Mode==RivalMode.Ink) for(int i=0;i<InkCount;i++) match.Ink.Add(-1);
         if(Mode==RivalMode.Fuse) StartRelay();
+        if(Mode==RivalMode.Snowball) StartSnowball();
     }
 
     void Give(PartyPlayerState p)
@@ -195,7 +209,7 @@ public sealed partial class RivalGame : ActionMinigame
         if(p.StunnedUntil>Time.Now || p.DashReady>Time.Now || p.Eliminated || p.Hull==0 || Mode==RivalMode.Gates) return;
         if(Mode==RivalMode.Hurdles) return;
         if(Mode==RivalMode.Fuse){ThrowLarva(p);return;}
-        p.ActedAt=Time.Now;
+        if(Mode!=RivalMode.Crown) p.ActedAt=Time.Now;
         var origin=p.ArenaPosition;
         var dir=p.Facing;
         p.DashReady=Time.Now+1.15f;
@@ -213,7 +227,8 @@ public sealed partial class RivalGame : ActionMinigame
                 match.PlayCue("volley");
                 return;
             case RivalMode.Mines:
-                match.Shots.Add(new(p.Seat,origin,Vector3.Zero,Time.Now));
+                p.DashReady=Time.Now+1.6f;
+                match.Shots.Add(new(p.Seat,MineAim(p),Vector3.Zero,Time.Now));
                 match.PlayCue("arm");
                 return;
             case RivalMode.Ink:
@@ -246,14 +261,14 @@ public sealed partial class RivalGame : ActionMinigame
             var s=match.Shots[i];
             var pos=s.At(Time.Now);
             float age=Time.Now-s.Born;
-            if(mines && age<1.6f) continue;
+            if(mines && age<MineFuse) continue;
             if(!mines && Reefs.Any(reef=>(reef-pos).Length<84)){match.Shots.RemoveAt(i);continue;}
             bool hit=false;
             bool damage=false;
             foreach(var q in fighters)
             {
                 if(q.Seat==s.Owner || q.JumpHeight>45 || q.Hull==0) continue;
-                if(mines ? Distance(q,pos)>148 : !HitsHull(q,pos)) continue;
+                if(mines ? Distance(q,pos)>MineRadius : !HitsHull(q,pos)) continue;
                 hit=true;
                 if(!mines)
                 {
@@ -265,8 +280,11 @@ public sealed partial class RivalGame : ActionMinigame
                 }
                 else
                 {
-                    match.Seats[s.Owner].Points++;
-                    q.Impulse=(mines?(q.ArenaPosition-pos).Normal:s.Velocity.Normal)*740;
+                    var owner=match.Seats[s.Owner];
+                    owner.Points+=3;
+                    var away=q.ArenaPosition-pos;
+                    q.Impulse=(away.Length<1 ? owner.Facing : away.Normal)*1160;
+                    Stun(q,.65f);
                 }
                 if(!mines) break;
             }
@@ -281,6 +299,8 @@ public sealed partial class RivalGame : ActionMinigame
     {
         if(fighters.Any(x=>!x.Occupied && x.Seat!=match.DummySeat)) fighters=match.Combatants.ToArray();
         if(fighters.Length==0) return true;
+        if(Mode==RivalMode.Snowball) return SnowStep(dt);
+        if(Mode==RivalMode.Mines) match.Objective=RecordAt(match.Elapsed);
         if(Mode==RivalMode.Hill)
             match.Objective=new Vector3(104*MathF.Sin(match.Elapsed*1.35f),445*MathF.Sin(match.Elapsed*.57f),0);
         if(match.DummySeat>=0 && Time.Now>=think)
@@ -303,20 +323,26 @@ public sealed partial class RivalGame : ActionMinigame
                 ? new Vector3(Math.Clamp(pos.x,-inkLimit,inkLimit),Math.Clamp(pos.y,-inkLimit,inkLimit),0)
                 : new Vector3(Math.Clamp(pos.x,-LimitX,LimitX),Math.Clamp(pos.y,-LimitY,LimitY),0);
         }
+        if(Mode==RivalMode.Crown) ResolvePunches();
         if(Mode==RivalMode.Ink) Paint();
         if(Mode==RivalMode.Hill) ResolveShoves();
         if(Mode==RivalMode.Fuse)return RelayTick(dt);
         Projectiles();
         if(Mode==RivalMode.Crown && Holder==null)
         {
-            var pick=fighters.Where(x=>x.ArenaPosition.z==Summit && x.JumpHeight<32)
+            var pick=fighters.Where(x=>x.StunnedUntil<=Time.Now && x.ArenaPosition.z==Summit && x.JumpHeight<32)
                 .OrderBy(x=>Distance(x,match.Objective)).FirstOrDefault();
             if(pick!=null && Distance(pick,match.Objective)<70) Give(pick);
         }
         if(Time.Now>=nextTick)
         {
-            nextTick=Time.Now+.5f;
-            if(Mode==RivalMode.Crown && Holder!=null) Holder.Points++;
+            nextTick=Time.Now+(Mode==RivalMode.Mines?1f:.5f);
+            if(Mode==RivalMode.Mines)
+            {
+                var onRecord=fighters.Where(p=>p.StunnedUntil<=Time.Now && Distance(p,match.Objective)<=RecordRadius).ToArray();
+                if(onRecord.Length==1) onRecord[0].Points++;
+            }
+            if(Mode==RivalMode.Crown && Holder!=null && Holder.StunnedUntil<=Time.Now) Holder.Points++;
             if(Mode==RivalMode.Hill)
             {
                 var inside=fighters.Where(x=>Distance(x,match.Objective)<115 && x.JumpHeight<12 && x.StunnedUntil<=Time.Now).ToArray();

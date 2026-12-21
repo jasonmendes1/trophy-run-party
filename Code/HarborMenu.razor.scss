@@ -16,5 +16,7 @@ HarborMenu {
         &:hover { transform:scale(1.04); border-color:white; background-color:#326195; }
     }
     .gold, .gold:hover { background-color:#ffce32; color:#112044; border-color:#fff1a7; box-shadow:0 6px 0 #ca630c; }
-    .back { position:absolute; bottom:4%; right:3%; width:auto; height:62px; font-size:22px; background-color:#081b40ee; }
+    .back { bottom:4%; }
+    .audioOpen { top:4%; }
+    .audioOpen, .back { position:absolute; right:3%; width:auto; height:62px; font-size:22px; background-color:#081b40ee; }
 }

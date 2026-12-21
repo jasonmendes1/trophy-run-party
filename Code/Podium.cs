@@ -28,7 +28,7 @@ public sealed partial class BoardView
         float x=bonus ? ((n-1)*.5f-i)*125 : i==0 ? 0 : (i%2==1?1:-1)*((i+1)/2)*125;
         if(!bonus && n%2==0) x-=62.5f;
         float age=Math.Max(0,match.Elapsed);
-        float start=rank switch { 1=>.32f, 2=>.17f, 3=>.08f, _=>0 };
+        float start=rank switch { 1=>.9f, 2=>.58f, 3=>.29f, _=>0 };
         float rise=Math.Clamp((age-start)/.45f,0,1)-1;
         float height=rank switch { 1=>bonus?74:105, 2=>68, 3=>40, _=>12 };
         float h=6+(height-6)*(1+rise*rise*(2.5f*rise+1.5f));
@@ -54,7 +54,7 @@ public sealed partial class BoardView
         }
 
         // Wind up, leap with the arm swing, then settle into a smaller encore.
-        float beat=Math.Max(0,age-.63f)%2.4f;
+        float beat=Math.Max(0,age-1.22f)%2.4f;
         float u=Math.Clamp(beat/.58f,0,1);
         float hop=winner ? 4*u*(1-u)*(age<2?43:24) : 0;
         float turn=winner && age<2 ? 360*u*u*(3-2*u) : 0;
@@ -110,7 +110,7 @@ public sealed partial class BoardView
         {
             var f=confetti[i];
             float t=age-.69f-i%13*.028f;
-            if(final && t>0) t%=3.4f;
+            if((final || match.Phase==TurnPhase.ResultsScreen) && t>0) t%=3.4f;
             f.Enabled=celebrate && t>=0 && t<2.1f;
             if(!f.Enabled) continue;
             float side=i%2==0?1:-1;

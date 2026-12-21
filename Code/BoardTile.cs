@@ -49,7 +49,6 @@ public sealed class BoardTile : Component
                 player.Coins+=8;
                 match.PlayCue("coin");
                 return "Crew bonus • +8 coins";
-            case BoardTileType.Event: return match.ShiftTrophy();
             case BoardTileType.Warp: return match.Warp(player);
             default: return "Safe landing";
         }

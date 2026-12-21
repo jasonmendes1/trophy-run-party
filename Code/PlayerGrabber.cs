@@ -207,13 +207,13 @@ public sealed class PlayerGrabber : Component
     {
         if(Application.IsDedicatedServer) return;
         var sound=kind==0 ? GrabStartSound : kind==1 ? StruggleSound : PopSound;
-        if(sound!=null) Sound.Play(sound);
+        if(sound!=null) Sound.Play(sound,CoveAudio.Effects.Target);
         else
         {
             var file=SoundFile.Load($"sounds/cove/{(kind==0?"grab":kind==1?"struggle":"escape")}.wav");
             if(file==null) return;
             var handle=Sound.PlayFile(file);
-            if(handle.IsValid()){handle.ListenLocal=true;handle.SpacialBlend=0;handle.DistanceAttenuation=false;}
+            if(handle.IsValid()){handle.TargetMixer=CoveAudio.Effects.Target;handle.ListenLocal=true;handle.SpacialBlend=0;handle.DistanceAttenuation=false;}
         }
     }
 }

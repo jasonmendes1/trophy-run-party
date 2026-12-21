@@ -127,12 +127,13 @@ public sealed class CoinRain : ActionMinigame
     public override int Duration => 35;
     public const float Fall=1.35f, BlastRadius=128;
     int serial;
-    float next;
+    float next, nextBomb;
     static Vector3 Inside(Vector3 pos) => new(Math.Clamp(pos.x,-215,215),Math.Clamp(pos.y,-591,591),0);
     public override void Prepare()
     {
         next=0;
         serial=0;
+        nextBomb=1;
         Spawn(163);
     }
     public static float Height(RainDrop d)
@@ -155,20 +156,31 @@ public sealed class CoinRain : ActionMinigame
             next=match.Elapsed+.31f;
             int roll=Game.Random.Int(1,10);
             Drop(new Vector3(Game.Random.Int(-210,210),Game.Random.Int(-560,560),0),roll<=5 ? 1 : roll<=8 ? 3 : 5,Fall);
-            if(serial%6==5)
-            {
-                var target=players[Game.Random.Int(0,players.Length-1)];
-                Drop(target.ArenaPosition,0,Fall);
-                match.PlayCue("arm");
-            }
         }
+        if(players.Length>0 && match.Elapsed>=nextBomb && match.Elapsed<Duration-Fall)
+        {
+            float pressure=Math.Clamp(match.Elapsed/(Duration-Fall),0,1);
+            nextBomb=match.Elapsed+1.25f-.86f*pressure;
+            int first=Game.Random.Int(0,players.Length-1);
+            int count=pressure>.83f ? 3 : pressure>.48f ? 2 : 1;
+            for(int j=0;j<count;j++)
+            {
+                var target=players[(first+j)%players.Length];
+                var pos=j<players.Length ? target.ArenaPosition :
+                    new Vector3(Game.Random.Int(-210,210),Game.Random.Int(-560,560),0);
+                Drop(pos,0,Fall);
+            }
+            match.PlayCue("arm");
+        }
+        bool blasted=false;
         for(int i=match.Drops.Count-1;i>=0;i--)
         {
             var d=match.Drops[i];
             if(d.Value==0 && Time.Now<d.Lands) continue;
             if(d.Value==0)
             {
-                match.PlayCue("mine");
+                if(!blasted) match.PlayCue("mine");
+                blasted=true;
                 foreach(var p in players)
                 {
                     var offset=(p.ArenaPosition-d.Position).WithZ(0);

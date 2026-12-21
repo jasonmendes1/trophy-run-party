@@ -144,41 +144,42 @@ public sealed partial class BoardView
             Model.Load("models/karts/oil.vmdl")};
         kartWheel??=Model.Load("models/karts/wheel.vmdl");
         const RivalMode mode=RivalMode.Barrage;
+        const float scale=KartMotion.Scale;
         var up=Vector3.Up;
         foreach(var p in match.Combatants)
         {
             var position=RacePosition(p);
             var pos=RivalGame.World(mode,position);
             var rot=RideRotation(mode,p);
-            Place(kartBodies[p.Character],pos,Color.White,Vector3.One).WorldRotation=rot;
+            Place(kartBodies[p.Character],pos,Color.White,Vector3.One*scale).WorldRotation=rot;
             if(p.Gear>0 && p!=match.LocalPlayer)
-                Place(kartItems[p.Gear],pos+up*(119+4*Sin(Time.Now*5)),Color.White,Vector3.One*.58f)
+                Place(kartItems[p.Gear],pos+up*(119*scale+4*Sin(Time.Now*5)),Color.White,Vector3.One*.58f)
                     .WorldRotation=Rotation.FromYaw(Time.Now*120);
             foreach(int side in new[]{-1,1})
             {
                 foreach(int axle in new[]{-1,1})
                 {
-                    var q=pos+rot*new Vector3(axle*35,side*36.6f,18);
+                    var q=pos+rot*new Vector3(axle*35,side*36.6f,18)*scale;
                     var wheel=rot*Rotation.FromYaw(axle>0?p.Lean*19:0);
-                    Place(kartWheel,q,Color.White,Vector3.One).WorldRotation=wheel*Rotation.FromPitch(position.x*180/PI/17.9f);
+                    Place(kartWheel,q,Color.White,Vector3.One*scale).WorldRotation=wheel*Rotation.FromPitch(position.x*180/PI/(17.9f*scale));
                 }
                 if(p.Speed>=0 && p.BoostUntil>Time.Now)
                 {
-                    var nozzle=pos+rot*new Vector3(-65,side*23,24);
+                    var nozzle=pos+rot*new Vector3(-65,side*23,24)*scale;
                     var exhaust=rot*Rotation.From(6,-side*9,0);
                     var frame=(TurboClip.Frame+(side>0?5:0))%TurboClip.Count;
-                    Place(jetFrames[frame],nozzle,new Color(2,2,2),Vector3.One).WorldRotation=exhaust;
+                    Place(jetFrames[frame],nozzle,new Color(2,2,2),Vector3.One*scale).WorldRotation=exhaust;
                 }
             }
             if(p.ShieldUntil>Time.Now)
-                for(int j=0;j<9;j++)Disc(pos+up*30+Rotation.FromYaw(j*40+Time.Now*176)*Vector3.Forward*81,14,new Color(.24f,1,2),14);
+                for(int j=0;j<9;j++)Disc(pos+up*(30*scale)+Rotation.FromYaw(j*40+Time.Now*176)*Vector3.Forward*(81*scale),14,new Color(.24f,1,2),14);
         }
         for(int i=0;i<match.Pickups.Count;i++)
         {
             if(match.Pickups[i]>Time.Now)continue;
             var at=RivalGame.World(mode,RivalGame.Box(i))+up*(49+7*Sin(Time.Now*4+i));
             var r=Rotation.From(14,Time.Now*74+i*45,15);
-            Place(kartItems[0],at,Color.White,Vector3.One).WorldRotation=r;
+            Place(kartItems[0],at,Color.White,Vector3.One*.8f).WorldRotation=r;
         }
         foreach(var shot in match.Shots)
         {

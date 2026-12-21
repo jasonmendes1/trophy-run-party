@@ -14,7 +14,7 @@ public sealed partial class BoardView
         return Spot(player,player.IsTurnActive && !match.Hazard ? player.CurrentTileIndex : match.StrikeTile);
     }
 
-    Vector3 StrikeTarget => StrikeFeet(match.Seats[match.VictimSeat]) + Vector3.Up*38;
+    Vector3 StrikeTarget => match.VictimSeat<0 ? match.MissPoint : StrikeFeet(match.Seats[match.VictimSeat]) + Vector3.Up*38;
     Vector3 StrikeSource
     {
         get
@@ -94,6 +94,11 @@ public sealed partial class BoardView
                 }
             }
         }
+        else if(match.Weapon==CoveItem.Cannonball)
+        {
+            float u=Math.Clamp(1+age/.18f,0,1);
+            if(age<0) Orb(Vector3.Lerp(a,b,u)+Vector3.Up*(220*u*(1-u)),23,Color.Black);
+        }
         else
         {
             var weapon=match.Weapon;
@@ -125,7 +130,7 @@ public sealed partial class BoardView
             }
         }
         if(age<0 || age>.65f) return;
-        bool blood=match.Weapon is CoveItem.Sniper or CoveItem.Shotgun;
+        bool blood=match.VictimSeat>=0 && match.Weapon is (CoveItem.Sniper or CoveItem.Shotgun);
         Orb(b,41*(1-Smooth(age/.14f)),gold);
         for(int i=0;i<24;i++)
         {

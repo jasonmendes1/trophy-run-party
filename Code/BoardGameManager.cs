@@ -1,7 +1,7 @@
 using System;
 using Sandbox.Network;
 
-public enum TurnPhase { WaitingForPlayers, PlayerTurnIntro, WaitingForRoll, Rolling, Moving, ChoosingBranch, AtChest, MineHit, ResolvingTile, RoundComplete, Roulette, IntroCountdown, ActiveMatch, MatchEnded, ResultsScreen, Bonus, Finished, Spin, BankPass, PickDuel, Battle, TrophyReward, Strike }
+public enum TurnPhase { WaitingForPlayers, PlayerTurnIntro, WaitingForRoll, Rolling, Moving, ChoosingBranch, AtChest, MineHit, ResolvingTile, RoundComplete, Roulette, IntroCountdown, ActiveMatch, MatchEnded, ResultsScreen, Bonus, Finished, Spin, BankPass, PickDuel, Battle, TrophyReward, Strike, HighTide }
 
 public sealed partial class BoardGameManager : Component
 {
@@ -12,6 +12,7 @@ public sealed partial class BoardGameManager : Component
     public PartyPlayerState[] Seats { get; private set; }
     public BoardTile[] Tiles { get; private set; }
     public IEnumerable<PartyPlayerState> Players => Seats.Where( p => p.Occupied );
+    public IEnumerable<PartyPlayerState> TurnOrder => Players.OrderBy(p => p.RollOrder);
     public PartyPlayerState CurrentPlayer => Seats?.FirstOrDefault( p => p.IsTurnActive );
     public bool MyTurn => CurrentPlayer != null && CurrentPlayer.PlayerId == Connection.Local.Id;
     [Sync(SyncFlags.FromHost)] public TurnPhase Phase { get; private set; }
@@ -109,12 +110,13 @@ public sealed partial class BoardGameManager : Component
         if ( !Networking.IsHost || Phase != TurnPhase.WaitingForPlayers || !Players.Any() ) return;
         if ( Players.Count() < 2 && Networking.IsActive ) return;
         foreach ( var p in Players ) p.ResetMatch();
+        DroppedCoins.Clear();
         Bank=Pot=Contestants=0;
         Mines = 0;
         Altar = -1;
         MoveTrophy();
         Round = 1;
-        Begin( Players.First() );
+        Begin( TurnOrder.First() );
     }
 
     public void ReturnToLobby()
@@ -228,6 +230,10 @@ public sealed partial class BoardGameManager : Component
         if (Left > 0) { Step(); return; }
         switch(Tiles[Destination].Type)
         {
+            case BoardTileType.Event:
+                Result=ShiftTrophy();
+                Enter(TurnPhase.HighTide);
+                return;
             case BoardTileType.Lava:
             case BoardTileType.Broadside:
                 StartStrike(CurrentPlayer, CoveItem.None);
@@ -267,7 +273,7 @@ public sealed partial class BoardGameManager : Component
     void Advance( PartyPlayerState p )
     {
         p.IsTurnActive = false;
-        var next = Players.FirstOrDefault( x => x.Seat > p.Seat );
+        var next = TurnOrder.FirstOrDefault( x => x.RollOrder > p.RollOrder );
         if ( next == null ) Enter( TurnPhase.RoundComplete );
         else Begin( next );
     }
@@ -277,8 +283,10 @@ public sealed partial class BoardGameManager : Component
 
     protected override void OnUpdate()
     {
+        if(!Aiming) CancelAim();
         music.Update(this);
         if(MenuOpen && (Ceremony || Phase==TurnPhase.WaitingForPlayers)) CloseGameMenu();
+        UpdateSnowLook();
         UpdateJettyLook();
         UpdateKartLook();
         if(MenuOpen && !Networking.IsActive) return;
@@ -288,7 +296,7 @@ public sealed partial class BoardGameManager : Component
             if(Input.Keyboard.Pressed("a")) HitSignal(Beat,0);
             else if(Input.Keyboard.Pressed("d")) HitSignal(Beat,1);
         }
-        if ( !MenuOpen && Phase == TurnPhase.WaitingForRoll && MyTurn && Input.Pressed("Jump") )
+        if ( !MenuOpen && Phase == TurnPhase.WaitingForRoll && MyTurn && !Aiming && Input.Pressed("Jump") )
             RollDice();
         if ( !Networking.IsHost ) return;
         RefreshSeats();
@@ -320,6 +328,7 @@ public sealed partial class BoardGameManager : Component
             case TurnPhase.Spin when Elapsed>=2.7f: FinishSpin(); break;
             case TurnPhase.Battle: TickBattle(); break;
             case TurnPhase.PickDuel when !Players.Any(p=>p!=CurrentPlayer && Stake(p)>0): Advance(CurrentPlayer); break;
+            case TurnPhase.HighTide when Elapsed >= 3.9f:
             case TurnPhase.ResolvingTile when Elapsed >= 2f: Advance( Seats.First(p=>p.IsTurnActive) ); break;
             case TurnPhase.Bonus when Elapsed>=3: RevealBonus(AwardIndex+1); break;
             default: TickChallenge(); break;

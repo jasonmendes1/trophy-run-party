@@ -12,7 +12,9 @@ internal sealed class MusicManager
     static string Track(BoardGameManager match)
     {
         if (match == null || match.Phase == TurnPhase.WaitingForPlayers) return Lobby;
-        if (match.Phase == TurnPhase.Finished) return Victory;
+        if (match.Phase == TurnPhase.Finished ||
+            (match.Phase == TurnPhase.ResultsScreen && match.Players.Any(p => p.Placement == 1 && p.Prize > 0)))
+            return Victory;
         if (match.Phase == TurnPhase.Battle) return "minigame_chaos";
         if (match.InArena)
             return match.Challenge?.GameMode is RivalGame { Race: true }
@@ -38,6 +40,7 @@ internal sealed class MusicManager
                 Log.Warning($"Unable to play music track {next}");
                 return;
             }
+            playing.TargetMixer = CoveAudio.Music.Target;
             playing.ListenLocal = true;
             playing.SpacialBlend = 0;
             playing.DistanceAttenuation = false;
@@ -52,6 +55,7 @@ internal sealed class MusicManager
         {
             TurnPhase.IntroCountdown or TurnPhase.Roulette or TurnPhase.Bonus => .19f,
             TurnPhase.MatchEnded or TurnPhase.ResultsScreen => .14f,
+            TurnPhase.ActiveMatch when current == "minigame_race" => .57f,
             TurnPhase.ActiveMatch or TurnPhase.Battle => .34f,
             _ => current == Lobby ? .4f : .31f
         };

@@ -34,13 +34,18 @@ internal sealed partial class CoveMesh
         }
         foreach(var p in new Vector3[]{new(403,531,71),new(-364,-336,-10)})
         {
-            Beam(p-X*31+Z*21,p+X*31+Z*21,40,42,Wood);
-            Beam(p-X*33+Z*34,p+X*33+Z*34,44,6,Gold);
-            foreach(int s in new[]{-1,1})
-                Beam(p+X*s*22+Z*23-Y*22,p+X*s*22+Z*23+Y*22,6,44,Gold);
-            Beam(p-Y*24+Z*29,p-Y*19+Z*29,12,16,Gold);
             for(int i=0;i<17;i++) Cone(p+Rad(i*2.4f)*R(31,60),7,7,R(3,14),Gold,9);
         }
+    }
+
+    void CupChest()
+    {
+        var p=Vector3.Zero;
+        Beam(p-X*31+Z*21,p+X*31+Z*21,40,42,Wood);
+        Beam(p-X*33+Z*34,p+X*33+Z*34,44,6,Gold);
+        foreach(int s in new[]{-1,1})
+            Beam(p+X*s*22+Z*23-Y*22,p+X*s*22+Z*23+Y*22,6,44,Gold);
+        Beam(p-Y*24+Z*29,p-Y*19+Z*29,12,16,Gold);
     }
 
     void Surf()

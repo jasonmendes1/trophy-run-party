@@ -126,7 +126,7 @@ public sealed partial class RivalGame
         {
             Hazards();
             foreach(var driver in fighters) driver.Kart.InWake=false;
-            // Resolve each pair once, before either kart moves.
+            // Draft behind a kart on the same road.
             foreach(var p in fighters)
             foreach(var q in fighters)
             {
@@ -141,15 +141,6 @@ public sealed partial class RivalGame
                     var follower=dx>0?q:p;
                     follower.Kart.InWake=true;
                 }
-                float overlap=1-Square(gap/116)-Square(dy/92);
-                if(overlap<=0) continue;
-                float shove=(dy>=0?1:-1)*overlap*2900*dt;
-                p.Kart.Shove(shove);
-                q.Kart.Shove(-shove);
-                float closing=dx>=0?q.Speed-p.Speed:p.Speed-q.Speed;
-                float push=(dx>=0?1:-1)*Max(0,closing)*Min(.45f,18*dt*overlap);
-                p.Speed+=push;
-                q.Speed-=push;
             }
         }
         bool finished=false;
@@ -202,6 +193,10 @@ public sealed partial class RivalGame
                     }
                 }
             }
+        }
+        if(kart) ResolveKarts();
+        foreach(var p in fighters)
+        {
             p.Points=(int)Math.Clamp(p.ArenaPosition.x,0,kart?KartFinish:Finish);
             if(p.Points>=(kart?KartFinish:Finish)) finished=true;
         }
@@ -252,6 +247,7 @@ public sealed partial class RivalGame
                 act=range<55 && Vector3.Dot(bot.Facing,aim.Normal)>.3f;
                 break;
             case RivalMode.Crown:
+                if(range<86 && Time.Now>=bot.PunchReady) Punch(bot);
                 if(Holder==opponent && range<131 && Time.Now>unlock) act=true;
                 if(Holder==bot)
                     aim=Spoke((int)(match.Elapsed*.65f)%4,480)-pos;
@@ -277,10 +273,19 @@ public sealed partial class RivalGame
                 if(Abs(pos.y)>671 && Sign(pos.y)==Sign(escape.y))escape.y=-pos.y;
                 aim=escape.WithZ(0);
                 act=Holder==bot && Time.Now>unlock+.32f;
-                jump=aim.Length<119 || TerrainHeight(pos+aim.Normal*49)>pos.z;
                 break;
             case RivalMode.Ink:aim=new Vector3(Sin(match.Elapsed*1.1f),Cos(match.Elapsed*.9f),0)*InkCorner-pos;act=true;break;
-            case RivalMode.Mines:act=range<205;if(range<68)aim=-aim;break;
+            case RivalMode.Mines:
+                aim=match.Objective-pos;
+                if(range<295 && bot.DashReady<=Time.Now)
+                {
+                    if(range>1) bot.Facing=(opponent.ArenaPosition-pos).Normal;
+                    Act(bot);
+                }
+                var danger=match.Shots.FirstOrDefault(s=>s.Owner!=bot.Seat && Distance(bot,s.Start)<MineRadius+22);
+                if(danger.Born>0) aim=(pos-danger.Start).Length>1 ? pos-danger.Start : Vector3.Forward;
+                else if(aim.Length<50) aim=Vector3.Zero;
+                break;
         }
         bot.Steering=Mode!=RivalMode.Barrage && aim.Length>1?aim.Normal:aim;
         if(!Vehicle && bot.HoldingSeat<0 && aim.Length>.1f && (Mode!=RivalMode.Hill || Time.Now-bot.ActedAt>.33f))bot.Facing=aim.Normal;

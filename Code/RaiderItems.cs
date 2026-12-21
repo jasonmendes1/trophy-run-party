@@ -61,18 +61,9 @@ public sealed partial class BoardGameManager
         if(targets.Length==0 || (item!=CoveItem.PowderKeg && !targets.Contains(rival))) return null;
         switch(item)
         {
-            case CoveItem.Sniper:
-            case CoveItem.Shotgun:
-            case CoveItem.BoxingGlove:
-                return StartStrike(rival,item);
-            case CoveItem.Cannonball:
-                Impact(rival.CurrentTileIndex);
-                PlayCue("broadside");
-                PlayCue("timber", .08f);
-                return $"Cannonball hit {rival.DisplayName} • {rival.Damage(40)}";
             case CoveItem.PowderKeg:
                 Impact(CurrentPlayer.CurrentTileIndex);
-                foreach(var victim in targets) victim.Damage(25);
+                foreach(var victim in targets) Damage(victim,25);
                 PlayCue("keg");
                 return $"Powder Keg • -25 HP to {targets.Length} {(targets.Length==1?"rival":"rivals")}";
             case CoveItem.Cutpurse:
@@ -89,6 +80,7 @@ public sealed partial class BoardGameManager
                 return $"{rival.DisplayName} anchored • Next die rolls 1–3";
             case CoveItem.Hook:
                 rival.CurrentTileIndex=CurrentPlayer.CurrentTileIndex;
+                CollectCoins(rival);
                 PlayCue("hook");
                 return $"Hooked {rival.DisplayName} onto your space";
             default: return null;
