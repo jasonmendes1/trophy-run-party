@@ -104,6 +104,66 @@
                     },
                     {
                         _class = "AnimFile"
+                        name = "reach"
+                        source_filename = "models/crew/anims/inky_reach.fbx"
+                        looping = false
+                        fade_in_time = 0.06
+                        fade_out_time = 0.06
+                        start_frame = -1
+                        end_frame = -1
+                        framerate = 30.0
+                        take = 0
+                    },
+                    {
+                        _class = "AnimFile"
+                        name = "reach_ready"
+                        source_filename = "models/crew/anims/inky_reach_ready.fbx"
+                        looping = true
+                        fade_in_time = 0.06
+                        fade_out_time = 0.06
+                        start_frame = -1
+                        end_frame = -1
+                        framerate = 30.0
+                        take = 0
+                    },
+                    {
+                        _class = "AnimFile"
+                        name = "grapple"
+                        source_filename = "models/crew/anims/inky_grapple.fbx"
+                        looping = true
+                        fade_in_time = 0.06
+                        fade_out_time = 0.06
+                        start_frame = -1
+                        end_frame = -1
+                        framerate = 30.0
+                        take = 0
+                    },
+                    {
+                        _class = "AnimFile"
+                        name = "struggle"
+                        source_filename = "models/crew/anims/inky_struggle.fbx"
+                        looping = true
+                        fade_in_time = 0.06
+                        fade_out_time = 0.06
+                        start_frame = -1
+                        end_frame = -1
+                        framerate = 30.0
+                        take = 0
+                    },
+                    {
+                        _class = "AnimFile"
+                        name = "break_free"
+                        source_filename = "models/crew/anims/inky_break_free.fbx"
+                        looping = false
+                        fade_in_time = 0.06
+                        fade_out_time = 0.06
+                        start_frame = -1
+                        end_frame = -1
+                        framerate = 30.0
+                        take = 0
+                    },
+                    {
+                        _class = "AnimFile"
                         name = "land"
                         source_filename = "models/crew/anims/inky_land.fbx"
                         looping = false

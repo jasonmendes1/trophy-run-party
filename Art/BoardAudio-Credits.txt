@@ -1,0 +1,54 @@
+Trophy Run Party • Board, minigame and kart recordings
+
+Freesound sources under CC0 (https://creativecommons.org/publicdomain/zero/1.0/).
+Edited, layered and resampled for the game. Keep the rendered WAVs for normal builds.
+To rebuild, decode the high-quality MP3s into a directory named by sound ID using
+ffmpeg -i ID.mp3 -ac 1 -ar 44100 -f f32le ID.raw
+Then run from the project root
+node Art/cove-audio.cjs <directory>
+node Art/kart_audio.cjs <directory>
+
+https://freesound.org/people/MindlessTrails/sounds/509538/
+https://freesound.org/people/jop9798/sounds/142000/
+https://freesound.org/people/aunrea/sounds/485944/
+https://freesound.org/people/aunrea/sounds/485945/
+https://freesound.org/people/aunrea/sounds/485943/
+https://freesound.org/people/Fupicat/sounds/521639/
+https://freesound.org/people/haulaway/sounds/733333/
+https://freesound.org/people/ilyaShevelev/sounds/847351/
+https://freesound.org/people/Mr._Fritz_/sounds/545238/
+https://freesound.org/people/Qvantor/sounds/880771/
+https://freesound.org/people/jessepash/sounds/139972/
+https://freesound.org/people/steprock/sounds/771164/
+https://freesound.org/people/sgossner/sounds/375708/
+https://freesound.org/people/egomassive/sounds/536737/
+https://freesound.org/people/Sojan/sounds/353233/
+https://freesound.org/people/Zott820/sounds/209578/
+https://freesound.org/people/BlondPanda/sounds/778444/
+https://freesound.org/people/egomassive/sounds/536769/
+https://freesound.org/people/colorsCrimsonTears/sounds/563542/
+https://freesound.org/people/Qvantor/sounds/880774/
+https://freesound.org/people/MellowAudio/sounds/591487/
+https://freesound.org/people/arseniiv/sounds/257345/
+https://freesound.org/people/morganveilleux/sounds/390005/
+https://freesound.org/people/qubodup/sounds/210427/
+https://freesound.org/people/egomassive/sounds/536741/
+https://freesound.org/people/Breviceps/sounds/466141/
+https://freesound.org/people/RNAn_SoundDesign/sounds/725875/
+https://freesound.org/people/pgi/sounds/216563/
+https://freesound.org/people/se2001/sounds/543641/
+https://freesound.org/people/GrayJoy/sounds/344433/
+https://freesound.org/people/RealSquink/sounds/787409/
+https://freesound.org/people/qubodup/sounds/60007/
+https://freesound.org/people/qubodup/sounds/60013/
+https://freesound.org/people/SamsterBirdies/sounds/506982/
+https://freesound.org/people/NeoSpica/sounds/504621/
+https://freesound.org/people/magnuswaker/sounds/563488/
+https://freesound.org/people/IENBA/sounds/850705/
+https://freesound.org/people/SpliceSound/sounds/218318/
+https://freesound.org/people/makkuzu/sounds/653956/
+https://freesound.org/people/plasterbrain/sounds/243020/
+https://freesound.org/people/Breviceps/sounds/456806/
+https://freesound.org/people/eqavox/sounds/683522/
+https://freesound.org/people/SamsterBirdies/sounds/621003/
+https://freesound.org/people/egomassive/sounds/536777/

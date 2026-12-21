@@ -28,8 +28,10 @@ public sealed partial class BoardView
         bool reset=kartDriver!=driver || (current-kartPosition).Length>550;
         kartDriver=driver;
         float follow=reset?1:1-Exp(-9*Time.Delta);
-        chaseAngle+=(driver.KartAngle*.38f-chaseAngle)*follow;
-        chaseSpeed+=(driver.Speed/KartMotion.Cruise-chaseSpeed)*follow;
+        var road=KartCircuit.Map.Forward(current.x,current.y);
+        float yaw=Atan2(road.y,road.x)*180/PI+driver.KartAngle;
+        chaseAngle=IEEERemainder(chaseAngle+IEEERemainder(yaw-chaseAngle,360)*follow,360);
+        chaseSpeed+=(Abs(driver.Speed)/KartMotion.Cruise-chaseSpeed)*follow;
         // Interpolate the driver's network position once for both the mesh and pivot.
         kartPosition=reset?current:Vector3.Lerp(kartPosition,current,1-Exp(-32*Time.Delta));
     }
@@ -39,9 +41,7 @@ public sealed partial class BoardView
     void KartCamera()
     {
         var pivot=RivalGame.World(RivalMode.Barrage,kartPosition)+Vector3.Up*66;
-        var road=KartCircuit.Map.Forward(kartPosition.x+85*chaseSpeed,kartPosition.y);
-        float yaw=Atan2(road.y,road.x)*180/PI;
-        var orbit=Rotation.From(match.KartPitch,yaw+chaseAngle+match.KartYaw,0);
+        var orbit=Rotation.From(match.KartPitch,chaseAngle+match.KartYaw,0);
         ViewCamera.FieldOfView=73+7*chaseSpeed+Max(0,chaseSpeed-1)*12;
         ViewCamera.WorldRotation=orbit;
         ViewCamera.WorldPosition=ArenaCenter+pivot-orbit.Forward*(308+22*chaseSpeed);
@@ -162,7 +162,7 @@ public sealed partial class BoardView
                     var wheel=rot*Rotation.FromYaw(axle>0?p.Lean*19:0);
                     Place(kartWheel,q,Color.White,Vector3.One).WorldRotation=wheel*Rotation.FromPitch(position.x*180/PI/17.9f);
                 }
-                if(p.BoostUntil>Time.Now)
+                if(p.Speed>=0 && p.BoostUntil>Time.Now)
                 {
                     var nozzle=pos+rot*new Vector3(-65,side*23,24);
                     var exhaust=rot*Rotation.From(6,-side*9,0);

@@ -130,7 +130,7 @@ public sealed partial class BoardGameManager
                 {
                     Enter(TurnPhase.MatchEnded);
                     Challenge.Award();
-                    PlayCue("trophy");
+                    PlayCue("victory");
                 }
                 else if(!ActionMode && Elapsed>=Beat*PartyMatchController.BeatSeconds) NextSignal();
                 break;

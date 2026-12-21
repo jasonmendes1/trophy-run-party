@@ -4,6 +4,8 @@ using static System.MathF;
 public sealed partial class RivalGame
 {
     public const float Finish=9600,Spacing=720,Lap=19200;
+    public const int KartLaps=3;
+    public const float KartFinish=Lap*KartLaps;
     public const int Obstacles=13;
     public static float Gate(int row)=>Sin(row*1.72f)*218;
     public static float FlightHeight(int row)=>260+Sin(row*1.3f)*142;
@@ -29,7 +31,11 @@ public sealed partial class RivalGame
     public static string PowerIcon(int item)=>item switch{1=>"turbo",2=>"shield",3=>"rocket",4=>"oil",_=>"chest"};
     public static string PowerName(int item)=>item switch{1=>"Turbo",2=>"Shield",3=>"Rocket",4=>"Oil slick",_=>"Empty"};
     public static Vector3 Box(int i)=>new Vector3(KartCircuit.Map.Boxes[i/4]*KartCircuit.Step,(i%4-1.5f)*135,0);
-    static float Ahead(float x,float target)=>(target-x+Lap*3)%Lap;
+    static float Ahead(float x,float target)
+    {
+        float distance=(target-x)%Lap;
+        return distance<0?distance+Lap:distance;
+    }
     void UsePower(PartyPlayerState p)
     {
         if(p.Gear<=0 || (p.Gear==4 && KartCircuit.Map.Air(p.ArenaPosition.x))){p.DashReady=0;return;}
@@ -196,8 +202,8 @@ public sealed partial class RivalGame
                     }
                 }
             }
-            p.Points=(int)Min(p.ArenaPosition.x,kart?Lap*2:Finish);
-            if(p.Points>=(kart?Lap*2:Finish)) finished=true;
+            p.Points=(int)Math.Clamp(p.ArenaPosition.x,0,kart?KartFinish:Finish);
+            if(p.Points>=(kart?KartFinish:Finish)) finished=true;
         }
         return finished;
     }
@@ -216,9 +222,7 @@ public sealed partial class RivalGame
         {
             case RivalMode.Barrage:
                 float lane=KartCircuit.Map.Target(pos.x,pos.y,bot.Seat);
-                float predicted=pos.y+bot.Speed*(.35f*bot.Kart.Travel+.2f*bot.Kart.Heading);
-                KartMotion.RoadScale(pos.x+150,pos.y,out float curve,out _);
-                aim=new Vector3(1,Math.Clamp((lane-predicted)/155+curve*bot.Speed*.35f,-1,1),0);
+                aim=new Vector3(1,bot.Kart.PilotSteer(pos.x,pos.y,lane),0);
                 act=bot.Gear>0;
                 break;
             case RivalMode.Gates:

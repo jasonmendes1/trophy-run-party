@@ -1,0 +1,20 @@
+Strike sounds for Corsair Cove
+Mixed, trimmed and resampled from these CC0 sources on Freesound.
+License https://creativecommons.org/publicdomain/zero/1.0/
+The game uses the rendered WAVs in Assets/sounds/cove. See strike-audio.cjs for cuts and layers.
+
+https://freesound.org/people/Breviceps/sounds/456806/
+https://freesound.org/people/eqavox/sounds/683522/
+https://freesound.org/people/qubodup/sounds/187767/
+https://freesound.org/people/SamsterBirdies/sounds/621003/
+https://freesound.org/people/qubodup/sounds/815476/
+https://freesound.org/people/pgi/sounds/257963/
+https://freesound.org/people/Zott820/sounds/370344/
+https://freesound.org/people/johnfolker/sounds/269023/
+https://freesound.org/people/cryanrautha/sounds/369323/
+https://freesound.org/people/Jofae/sounds/389590/
+https://freesound.org/people/JustInvoke/sounds/138478/
+https://freesound.org/people/egomassive/sounds/536777/
+https://freesound.org/people/BlondPanda/sounds/777886/
+https://freesound.org/people/ATG142/sounds/145036/
+https://freesound.org/people/qubodup/sounds/182790/

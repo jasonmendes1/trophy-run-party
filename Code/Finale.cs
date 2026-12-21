@@ -28,7 +28,7 @@ public sealed partial class BoardGameManager
             string units=index switch { 0=>"coins", 1=>best==1?"win":"wins", _=>"damage taken" };
             Result=string.Join("  •  ",winners.Select(p=>p.DisplayName))+$"   ·   {best} {units}";
             Enter(TurnPhase.Bonus);
-            PlayCue("chest");
+            PlayCue("credit");
             return;
         }
         Enter(TurnPhase.Finished);

@@ -3,6 +3,8 @@ public sealed partial class BoardGameManager
     private readonly Dictionary<string,int> lastTake = new();
     private RealTimeSince sinceCoin = 1;
     private RealTimeSince sinceHop = 1;
+    private RealTimeSince sinceVolley = 1;
+    private RealTimeSince sinceHull = 1;
     private RealTimeSince sinceDash = 1;
 
     // One host broadcast includes the host. Never replay from replicated state changes.
@@ -12,8 +14,10 @@ public sealed partial class BoardGameManager
         if (Application.IsDedicatedServer) return;
         if (cue == "coin") { if (sinceCoin < .18f) return; sinceCoin = 0; }
         if (cue == "hop") { if (sinceHop < .14f) return; sinceHop = 0; }
+        if (cue == "volley") { if (sinceVolley < .16f) return; sinceVolley = 0; }
+        if (cue == "hull") { if (sinceHull < .12f) return; sinceHull = 0; }
         if (cue == "dash") { if (sinceDash < .16f) return; sinceDash = 0; }
-        if (cue is "coin" or "hop" or "land" or "dice" or "settle" or "double" or "ink")
+        if (cue is "coin" or "hop" or "land" or "dice" or "settle" or "double" or "ink" or "punch" or "walk" or "sand")
         {
             int take = lastTake.TryGetValue(cue, out var previous)
                 ? (previous + System.Random.Shared.Next(1, 4)) % 4

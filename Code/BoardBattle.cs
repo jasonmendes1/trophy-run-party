@@ -39,7 +39,7 @@ public sealed partial class BoardGameManager
             p.ResetChallenge();
         }
         Enter(TurnPhase.Battle);
-        PlayCue("spin");
+        PlayCue("whistle");
     }
 
     [Rpc.Host]
@@ -78,7 +78,7 @@ public sealed partial class BoardGameManager
                 : $"Tie • {Pot/winners.Length} coins each • {Pot%winners.Length} to bank";
         }
         Pot=Contestants=0;
-        PlayCue("coin");
+        PlayCue("payout");
         Enter(TurnPhase.ResolvingTile);
     }
 }

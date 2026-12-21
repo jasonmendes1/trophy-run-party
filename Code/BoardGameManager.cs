@@ -1,7 +1,7 @@
 using System;
 using Sandbox.Network;
 
-public enum TurnPhase { WaitingForPlayers, PlayerTurnIntro, WaitingForRoll, Rolling, Moving, ChoosingBranch, AtChest, MineHit, ResolvingTile, RoundComplete, Roulette, IntroCountdown, ActiveMatch, MatchEnded, ResultsScreen, Bonus, Finished, Spin, BankPass, PickDuel, Battle, TrophyReward }
+public enum TurnPhase { WaitingForPlayers, PlayerTurnIntro, WaitingForRoll, Rolling, Moving, ChoosingBranch, AtChest, MineHit, ResolvingTile, RoundComplete, Roulette, IntroCountdown, ActiveMatch, MatchEnded, ResultsScreen, Bonus, Finished, Spin, BankPass, PickDuel, Battle, TrophyReward, Strike }
 
 public sealed partial class BoardGameManager : Component
 {
@@ -37,6 +37,9 @@ public sealed partial class BoardGameManager : Component
         Challenge = new PartyMatchController(this);
         Seats = GetComponents<PartyPlayerState>().OrderBy( p => p.Seat ).ToArray();
         Tiles = Scene.GetAllComponents<BoardTile>().OrderBy( t => t.TileId ).ToArray();
+        foreach (var tile in Tiles)
+            if (BoardSpaces.At(tile.TileId) is BoardTileType.Lava or BoardTileType.Broadside)
+                tile.Type = BoardSpaces.At(tile.TileId);
         if ( Networking.IsHost ) RefreshSeats();
     }
 
@@ -134,6 +137,10 @@ public sealed partial class BoardGameManager : Component
                 PlayCue(SecondDie > 0 ? "double" : "dice");
                 PlayCue("settle",TossStart+TossTime);
                 break;
+            case TurnPhase.Moving:
+                // Low beach routes have softer footing than the raised walkways.
+                PlayCue(Destination is >= 0 and <= 8 or >= 33 and <= 38 or >= 55 and <= 57 ? "sand" : "walk");
+                break;
             case TurnPhase.AtChest: PlayCue("chest"); break;
         }
     }
@@ -201,8 +208,9 @@ public sealed partial class BoardGameManager : Component
             MoveTrophy();
             Result=$"Next Kraken Cup at {TrophyLocation}";
             Enter(TurnPhase.TrophyReward);
+            PlayCue("purchase");
             PlayCue("trophy",.35f);
-            PlayCue("result",TrophyCredit);
+            PlayCue("credit",TrophyCredit);
             return;
         }
         Result="Trophy skipped";
@@ -220,11 +228,15 @@ public sealed partial class BoardGameManager : Component
         if (Left > 0) { Step(); return; }
         switch(Tiles[Destination].Type)
         {
+            case BoardTileType.Lava:
+            case BoardTileType.Broadside:
+                StartStrike(CurrentPlayer, CoveItem.None);
+                return;
             case BoardTileType.Bank:
                 Result=$"Bank payout • +{Bank} coins";
                 CurrentPlayer.Coins+=Bank;
                 Bank=0;
-                PlayCue("coin");
+                PlayCue("payout");
                 break;
             case BoardTileType.Chance when Players.Count()<2:
                 Result="Swap needs two players";
@@ -282,6 +294,7 @@ public sealed partial class BoardGameManager : Component
         RefreshSeats();
         switch ( Phase )
         {
+            case TurnPhase.Strike: TickStrike(); break;
             case TurnPhase.PlayerTurnIntro when Elapsed >= .65f: Enter( TurnPhase.WaitingForRoll ); break;
             case TurnPhase.Rolling when Elapsed >= RollDuration:
                 Step();

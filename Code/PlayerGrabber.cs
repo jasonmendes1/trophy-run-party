@@ -210,7 +210,7 @@ public sealed class PlayerGrabber : Component
         if(sound!=null) Sound.Play(sound);
         else
         {
-            var file=SoundFile.Load($"sounds/cove/{(kind==0?"arm":kind==1?"land1":"dash")}.wav");
+            var file=SoundFile.Load($"sounds/cove/{(kind==0?"grab":kind==1?"struggle":"escape")}.wav");
             if(file==null) return;
             var handle=Sound.PlayFile(file);
             if(handle.IsValid()){handle.ListenLocal=true;handle.SpacialBlend=0;handle.DistanceAttenuation=false;}

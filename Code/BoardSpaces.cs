@@ -5,6 +5,8 @@ public static class BoardSpaces
     public static BoardTileType At(int i) => i switch
     {
         0 => BoardTileType.Start, BoardBuilder.Graveyard => BoardTileType.Graveyard,
+        14 or 17 => BoardTileType.Lava,
+        42 or 53 => BoardTileType.Broadside,
         18 or 37 => BoardTileType.TrophyAltar,
         2 or 7 or 15 or 20 or 24 or 34 or 39 or 46 or 52 => BoardTileType.Mystery,
         5 or 13 or 22 or 27 or 36 or 43 or 56 => BoardTileType.CoinMinus,
@@ -22,6 +24,8 @@ public static class BoardSpaces
 
     public static (string Color, string Label, string Effect) Sign(BoardTileType type,int value) => type switch
     {
+        BoardTileType.Lava => ("#ff7123",$"-{BoardGameManager.LavaDamage} HP","Volcano eruption"),
+        BoardTileType.Broadside => ("#e99b5b",$"-{BoardGameManager.ShipDamage} HP","Ship cannon"),
         BoardTileType.Start => ("#ffba34","START","Start of the route"),
         BoardTileType.Graveyard => ("#8886a1","RIP","Respawn here at full health"),
         BoardTileType.CoinMinus => ("#ff263b",$"-{value}",$"Lose {value} coins"),
@@ -110,7 +114,7 @@ public sealed partial class BoardGameManager
     public string ShiftTrophy()
     {
         MoveTrophy();
-        PlayCue("warp");
+        PlayCue("tide");
         return $"High tide! Kraken Cup moved to {TrophyLocation}";
     }
 
@@ -148,14 +152,15 @@ public sealed partial class BoardGameManager
             {
                 Result=p.GiveItem(Players.Count()==1);
                 AcquiredItem=p.Inventory.Last;
+                PlayCue("item");
             }
             else
             {
                 int amount=(SpinStop%4) switch {0=>5,1=>10,2=>8,_=>15};
                 p.Coins+=amount;
+                PlayCue("payout");
                 Result=$"Lucky! +{amount} coins";
             }
-            PlayCue("item");
         }
         else
         {

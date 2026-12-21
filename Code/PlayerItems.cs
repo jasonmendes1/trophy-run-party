@@ -1,6 +1,6 @@
 using System;
 
-public enum CoveItem { None, DoubleDice, SwapGlove, Magnet, Landmine, WarpPortal, Cannonball, PowderKeg, Cutpurse, Anchor, Hook }
+public enum CoveItem { None, DoubleDice, SwapGlove, Magnet, Landmine, WarpPortal, Cannonball, PowderKeg, Cutpurse, Anchor, Hook, Sniper, Shotgun, BoxingGlove }
 
 // Value semantics keep each host inventory change in a single network update.
 public record struct PlayerItems(CoveItem First, CoveItem Second, CoveItem Third)
@@ -33,11 +33,14 @@ public record struct PlayerItems(CoveItem First, CoveItem Second, CoveItem Third
         CoveItem.PowderKeg => ("Powder Keg", "Hit all nearby rivals for 25 HP each"),
         CoveItem.Cutpurse => ("Cutpurse", "Steal a random item"),
         CoveItem.Anchor => ("Anchor", "Limit each die to 1–3 on their next roll"),
+        CoveItem.Sniper => ("Sniper", $"Hit a rival for {BoardGameManager.WeaponDamage(item)} HP"),
+        CoveItem.Shotgun => ("Shotgun", $"Hit a rival for {BoardGameManager.WeaponDamage(item)} HP"),
+        CoveItem.BoxingGlove => ("Boxing Glove", $"Punch for {BoardGameManager.WeaponDamage(item)} HP"),
         CoveItem.Hook => ("Hook", "Pull a rival onto your space"),
         _ => ("Empty", "")
     };
 
-    public static CoveItem RandomItem(bool solo) => Game.Random.Int(0, solo ? 2 : 9) switch
+    public static CoveItem RandomItem(bool solo) => Game.Random.Int(0, solo ? 2 : 12) switch
     {
         0 => CoveItem.DoubleDice,
         1 => CoveItem.WarpPortal,
@@ -48,7 +51,10 @@ public record struct PlayerItems(CoveItem First, CoveItem Second, CoveItem Third
         6 => CoveItem.PowderKeg,
         7 => CoveItem.Cutpurse,
         8 => CoveItem.Anchor,
-        _ => CoveItem.Hook
+        9 => CoveItem.Hook,
+        10 => CoveItem.Sniper,
+        11 => CoveItem.Shotgun,
+        _ => CoveItem.BoxingGlove
     };
 }
 
@@ -152,7 +158,7 @@ public sealed partial class BoardGameManager
             CurrentPlayer.Coins-=tax;
             Bank+=tax;
             Result=$"Bank deposit • -{tax} coins";
-            PlayCue("coin");
+            if(tax>0) PlayCue("loss");
             Enter(TurnPhase.BankPass);
         }
         else ContinueTurn();

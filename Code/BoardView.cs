@@ -162,8 +162,8 @@ public sealed partial class BoardView : Component
         }
         if(match.InArena && !OnPodium && match.Challenge.GameMode is RivalGame game)
         {
-            if(game.Mode==RivalMode.Hurdles && player.GrabberSeat>=0) clip="recoil";
-            if(game.Mode==RivalMode.Hurdles && player.Reaching) clip="grab";
+            if(game.Mode==RivalMode.Hurdles) SelectGrappleClip(player,ref clip,ref age);
+
             if(game.Mode==RivalMode.Fuse && player.ActedAt>0 && Time.Now-player.ActedAt<.5f)
             {
                 clip="shove";
@@ -182,27 +182,26 @@ public sealed partial class BoardView : Component
                 age=Time.Now-player.ActedAt;
             }
         }
+        if(Striking && player.Seat==match.VictimSeat && HitAge>=0 && HitAge<1.22f)
+        {
+            clip="fall";
+            age=HitAge;
+        }
         var sequence = pawn.Sequence;
         if(sequence.Name!=clip && !sequence.SequenceNames.Contains(clip)) clip="idle";
-        if(match.JettyView && (player.Reaching || player.GrabberSeat>=0) && clip is "grab" or "recoil")
-        {
-            if(sequence.Name!=clip) { sequence.Name=clip; sequence.Blending=true; sequence.Looping=false; }
-            sequence.PlaybackRate=0;
-            sequence.TimeNormalized=clip=="grab" ? .235f+.025f*MathF.Sin(Time.Now*13) : .24f+.08f*MathF.Sin(Time.Now*19);
-            return;
-        }
         // Changing models can preserve the previous clip name but clear its playback.
         bool restart=clip is "grab" or "recoil" or "fall" && age<sequence.TimeNormalized*sequence.Duration-.08f;
         if ((sequence.Name != clip || sequence.Duration <= 0 || restart) && sequence.SequenceNames.Contains(clip))
         {
             sequence.Name = clip;
-            sequence.Looping = clip is "idle" or "walk" or "victory" or "drive" or "glide";
+            sequence.Looping = clip is "idle" or "walk" or "victory" or "drive" or "glide" or "reach_ready" or "grapple" or "struggle";
             sequence.Blending = true;
             var duration = clip switch {
                 "victory" when phase==TurnPhase.TrophyReward => 1.53f,
                 "lift" when phase==TurnPhase.TrophyReward => 1.85f,
+                "reach" => ReachTime,
                 "walk" => match.InArena ? .42f : BoardGameManager.StepDuration / 2,
-                "fall" => RivalGame.FallSeconds,
+                "fall" => Striking ? 1.22f : RivalGame.FallSeconds,
                 "roll" => 1.42f,
                 _ => MathF.Max(.01f,sequence.Duration)
             };
@@ -210,6 +209,7 @@ public sealed partial class BoardView : Component
             sequence.PlaybackRate = sequence.Duration / duration;
             sequence.TimeNormalized = clip is "idle" or "walk" or "drive" or "glide" ? 0f : Math.Clamp(age / duration, 0, 1);
         }
+        if(clip=="struggle") sequence.PlaybackRate=1f+player.Struggle*.72f;
     }
 
     protected override void OnUpdate()
@@ -228,7 +228,7 @@ public sealed partial class BoardView : Component
         UpdateBoardFeedback();
         UpdateArena();
         foreach(var light in lights) light.Enabled=false;
-        if (inArena || match.Ceremony || match.Phase==TurnPhase.TrophyReward) FreePan=false;
+        if (Striking || inArena || match.Ceremony || match.Phase==TurnPhase.TrophyReward) FreePan=false;
         else if ( Input.Keyboard.Pressed("tab") ) FreePan = !FreePan;
         if(!inArena && match.MyTurn && match.Phase==TurnPhase.WaitingForRoll)
             boardYaw+=Time.Delta*220*((Input.Keyboard.Down("left")?1:0)-(Input.Keyboard.Down("right")?1:0));
@@ -262,6 +262,7 @@ public sealed partial class BoardView : Component
             float SizeAt(int tile) => match.Players.Any(other => other != p && other.CurrentTileIndex == tile)
                 ? (p.IsTurnActive ? 48 : 25) : 78;
             float size=SizeAt(p.CurrentTileIndex);
+            if(Striking && (p.IsTurnActive || p.Seat==match.VictimSeat)) size=70;
             if(walking) size += (SizeAt(match.Destination)-size)*progress;
             if(OnPodium) size=106;
             else if(inArena) size=match.ActionMode ? 77 : 115;
@@ -283,6 +284,7 @@ public sealed partial class BoardView : Component
             if(action && match.Challenge.GameMode is RivalGame { Mode:RivalMode.Hill } &&
                 (p.StunnedUntil>Time.Now || p.ActedAt>0 && Time.Now-p.ActedAt<.33f))pawn.WorldRotation=facing;
             var pos = Spot(p,p.CurrentTileIndex);
+            if(Striking && (p.IsTurnActive || p.Seat==match.VictimSeat)) pos=StrikeFeet(p);
             if (walking) pos = Vector3.Lerp(pos,Spot(p,match.Destination),progress);
             if(inArena && match.ActionMode) pos=ArenaCenter+p.ArenaPosition+Vector3.Up*4;
             else if(inArena)
@@ -309,22 +311,26 @@ public sealed partial class BoardView : Component
                 jumpHeight+=AnimateGrab(grab,p,pawn,pos);
             pawn.WorldPosition = pos + Vector3.Up*((OnPodium ? 0 : 1) + jumpHeight - model.Bounds.Mins.z*scale)
                 + pawn.WorldRotation.Forward.WithZ(0)*size*(action ? .07f : .14f);
-            if (p.IsTurnActive && !inArena && !match.Ceremony)
+            if (Striking) StrikePose(p,pawn,pos);
+            else if (p.IsTurnActive && !inArena && !match.Ceremony)
                 ReactOnBoard(pawn, pos);
             if(action && p.Falling)
                 pawn.WorldRotation=facing*Rotation.FromRoll(Math.Clamp(-p.ArenaPosition.z*.35f,0,62));
             if ( p.IsTurnActive ) target = pos;
         }
+        UpdateGrappleContacts();
         var ease = 1 - MathF.Exp(-Time.Delta*6);
         if (showingArena && !inArena) { focus=target; distance=675; }
         showingArena=inArena;
+        float zoom=match.CurrentPlayer == null || FreePan ? 3490 : 675;
+        if(Striking) FrameStrike(ref target,ref zoom);
         if ( FreePan )
         {
             focus += Input.AnalogMove * (Time.Delta*560);
             focus = focus.Clamp( -1750, 1750 ).WithZ(0);
         }
         else focus = Vector3.Lerp( focus, target, ease );
-        distance += ((match.CurrentPlayer == null || FreePan ? 3490 : 675)-distance)*ease;
+        distance += (zoom-distance)*ease;
         var rotation = Rotation.From(55,0,0);
         ViewCamera.WorldRotation = rotation;
         ViewCamera.WorldPosition = focus - rotation.Forward * distance;

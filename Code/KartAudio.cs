@@ -57,13 +57,13 @@ public sealed partial class BoardView
             return;
         }
 
-        float speed=Math.Clamp(p.Speed/KartMotion.Cruise,0,1.4f);
+        float speed=Math.Clamp(MathF.Abs(p.Speed)/KartMotion.Cruise,0,1.4f);
         bool staging=match.Phase==TurnPhase.IntroCountdown;
         int light=staging?Math.Max(1,PartyMatchController.Countdown-(int)match.Elapsed):0;
         if(light!=startingLight)KartSound(staging?"lights":"launch",.82f);
         startingLight=light;
 
-        int gear=speed>.80f?2:speed>.42f?1:0;
+        int gear=p.Speed<0?0:speed>.80f?2:speed>.42f?1:0;
         if(gear>transmission)KartSound("shift",.6f);
         if(gear>=transmission || speed<(transmission==2?.74f:.36f))transmission=gear;
         float target=.75f+speed*1.35f-transmission*.18f;
@@ -101,7 +101,7 @@ public sealed partial class BoardView
         }
         else if(p.Gear>0 && lastGear<=0)KartSound("ready",.78f);
         lastGear=p.Gear;
-        if(!finalLap && p.Points>=RivalGame.Lap)
+        if(!finalLap && p.Points>=RivalGame.KartFinish-RivalGame.Lap)
         {
             finalLap=true;
             KartSound("lap",.8f);

@@ -32,7 +32,7 @@ public sealed partial class RivalGame : ActionMinigame
         ("Mine Dancers","items/landmine","Trap rivals in timed blasts","Plant"),
         ("Jetty Jump","crew/skipper","Leap hurdles and grab rivals","Grab"),
         ("Reef Rally","items/warpportal","Fly through the rings","Bank"),
-        ("Corsair Karts","karts/chest","Win the two-lap grand prix","Use item")
+        ("Corsair Karts","karts/chest","Win the three-lap grand prix","Use item")
     };
     public override string Name=>Cards[(int)Mode].Name;
     public string Icon=>Cards[(int)Mode].Icon;
@@ -46,13 +46,13 @@ public sealed partial class RivalGame : ActionMinigame
         RivalMode.Broadside=>"W/S sail · A/D rudder · E fire both sides",
         RivalMode.Pearl=>"A/D slide · E cast · Space reel early · Avoid red",
         RivalMode.Gates=>"W climb · S dive · A/D bank · Fly through rings",
-        RivalMode.Barrage=>"W gas · S brake · A/D steer · Space drift · Mouse look · R center · E item",
+        RivalMode.Barrage=>"W gas · S brake/reverse · A/D steer · Space drift · Mouse look · R center · E item",
         RivalMode.Hurdles=>"Mouse look · WASD move · Space jump"+match.Grabber?.Controls,
         _=>"WASD move  ·  Space jump  ·  E / Click "+Verb
     };
     public string Progress(PartyPlayerState p) => Mode switch {
         RivalMode.Fuse=>p.Eliminated?"OUT":p.Points==100?"WINNER":p.Seat==match.Carrier?"ATTACHED":p.Seat==match.HuntedSeat?"HUNTED":"SAFE",
-        RivalMode.Barrage=>$"Lap {Math.Min(2,1+p.Points/(int)Lap)} · {(int)(p.Points*50/Lap)}%",
+        RivalMode.Barrage=>$"Lap {Math.Min(KartLaps,1+p.Points/(int)Lap)}/{KartLaps} · {(int)(p.Points*100/KartFinish)}%",
         _=>Race ? $"{(int)(p.Points*100/Finish)}%" : $"{p.Points} pts"
     };
     public string Hint(PartyPlayerState p)
@@ -71,7 +71,7 @@ public sealed partial class RivalGame : ActionMinigame
                 return $"#{rank}   ·   Slipstream";
             if(Mode==RivalMode.Barrage && match.Elapsed>6)
                 return $"#{rank} / {match.Combatants.Count()}   ·   Mouse look · R center";
-            var prompt=Mode==RivalMode.Barrage ? "W gas · S brake · A/D steer · Space drift · Mouse look · R center" : Controls;
+            var prompt=Mode==RivalMode.Barrage ? "W gas · S brake/reverse · A/D steer · Space drift · Mouse look · R center" : Controls;
             return $"#{rank} / {match.Combatants.Count()}   ·   {prompt}";
         }
         if(Mode==RivalMode.Fuse) return RelayHint(p);
@@ -210,7 +210,7 @@ public sealed partial class RivalGame : ActionMinigame
                 var side=Vector3.Cross(Vector3.Up,dir);
                 foreach(int sign in new[]{-1,1})
                     for(int i=-1;i<=1;i++) match.Shots.Add(new(p.Seat,origin+dir*i*30,side*sign*580+dir*i*58,Time.Now));
-                match.PlayCue("dash");
+                match.PlayCue("volley");
                 return;
             case RivalMode.Mines:
                 match.Shots.Add(new(p.Seat,origin,Vector3.Zero,Time.Now));
@@ -270,7 +270,8 @@ public sealed partial class RivalGame : ActionMinigame
                 }
                 if(!mines) break;
             }
-            if(damage || mines) match.PlayCue(hit?"mine":"trap");
+            if(mines) match.PlayCue(hit?"mine":"trap");
+            else if(damage) match.PlayCue("hull");
             if(mines || hit || age>2.1f || (!Race && (Math.Abs(pos.x)>448 || Math.Abs(pos.y)>788)))
                 match.Shots.RemoveAt(i);
         }

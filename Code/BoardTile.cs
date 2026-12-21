@@ -1,4 +1,4 @@
-public enum BoardTileType { Normal, CoinPlus, CoinMinus, Trap = 4, Event, TrophyAltar, Start, Graveyard, Mystery, Heal, Lucky, BadLuck, Chance, Battle, Bank, Duel, Ally, Warp }
+public enum BoardTileType { Normal, CoinPlus, CoinMinus, Trap = 4, Event, TrophyAltar, Start, Graveyard, Mystery, Heal, Lucky, BadLuck, Chance, Battle, Bank, Duel, Ally, Warp, Lava, Broadside }
 
 public sealed class BoardTile : Component
 {
@@ -39,7 +39,7 @@ public sealed class BoardTile : Component
             case BoardTileType.BadLuck:
                 int loss=System.Math.Min(player.Coins,Type==BoardTileType.BadLuck ? 10 : amount);
                 player.Coins-=loss;
-                match.PlayCue("trap");
+                match.PlayCue(Type==BoardTileType.BadLuck ? "curse" : "loss");
                 return $"{(Type==BoardTileType.BadLuck?"Curse":"Red space")} • -{loss} coins";
             case BoardTileType.Mystery:
                 if(player.Inventory.Full) return "Inventory full";

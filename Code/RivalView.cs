@@ -6,11 +6,16 @@ public sealed partial class BoardView
     int rivalUsed;
     ModelRenderer Place(Model model,Vector3 position,Color color,Vector3 scale)
     {
+        return PlaceWorld(model,ArenaCenter+position,color,scale);
+    }
+
+    ModelRenderer PlaceWorld(Model model,Vector3 position,Color color,Vector3 scale)
+    {
         if(rivalUsed==rivalProps.Count) rivalProps.Add(Prop("Minigame prop",model));
         var mesh=rivalProps[rivalUsed++];
         if(mesh.Model!=model) mesh.Model=model;
         mesh.Enabled=true;
-        mesh.WorldPosition=ArenaCenter+position;
+        mesh.WorldPosition=position;
         mesh.WorldRotation=Rotation.Identity;
         mesh.WorldScale=scale;
         mesh.Tint=color;
@@ -22,6 +27,7 @@ public sealed partial class BoardView
     void RivalScene()
     {
         rivalUsed=0;
+        if(Striking) StrikeEffects();
         if(!match.InArena || match.Challenge.GameMode is not RivalGame { Mode:RivalMode.Ink }) Array.Clear(inkOwners);
         if(match.InArena && !OnPodium && match.Challenge.GameMode is RivalGame game)
         {

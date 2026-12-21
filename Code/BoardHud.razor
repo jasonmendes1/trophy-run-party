@@ -353,7 +353,7 @@
                         {
                             <img class="itemicon" src="@Icon(item)"/>
                             <div class="slotname">@info.Name</div>
-                            <div class="tip">@(range>0 ? $"{info.Effect} • {range} spaces{(!enabled && !M.UsedItem?" • No target":"")}" : !enabled && !M.UsedItem ? "No valid target" : info.Effect)</div>
+                            <div class="tip">@(range>0 || item==CoveItem.BoxingGlove ? $"{info.Effect} • {(range==0?"Same space":range==1?"1 space":$"{range} spaces")}{(!enabled && !M.UsedItem?" • No target":"")}" : !enabled && !M.UsedItem ? "No valid target" : info.Effect)</div>
                         }
                     </div>
                 }
@@ -491,7 +491,7 @@
     bool guide;
     static readonly BoardTileType[] GuideTypes={ BoardTileType.CoinPlus, BoardTileType.CoinMinus, BoardTileType.Event,
         BoardTileType.Mystery, BoardTileType.Lucky, BoardTileType.BadLuck, BoardTileType.Chance, BoardTileType.TrophyAltar,
-        BoardTileType.Battle, BoardTileType.Bank, BoardTileType.Duel, BoardTileType.Ally, BoardTileType.Warp };
+        BoardTileType.Battle, BoardTileType.Bank, BoardTileType.Duel, BoardTileType.Ally, BoardTileType.Warp, BoardTileType.Lava, BoardTileType.Broadside };
     int selected=-1;
     void SelectItem(int slot,CoveItem item,bool enabled)
     {
@@ -512,7 +512,7 @@
     }
     string Message => M.Phase switch {
         TurnPhase.AtChest => M.MyTurn ? "Kraken Cup · Need 25 coins" : "Kraken Cup",
-        TurnPhase.BankPass or TurnPhase.MineHit => M.Result,
+        TurnPhase.Strike or TurnPhase.BankPass or TurnPhase.MineHit => M.Result,
         TurnPhase.RoundComplete => "Round complete",
         TurnPhase.Finished => "Match over",
         TurnPhase.ResolvingTile => M.Result,
