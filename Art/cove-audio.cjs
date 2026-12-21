@@ -30,7 +30,6 @@ for(let i=0;i<4;i++){
     layer(142000,3.13,.23,.74*pitch,.73)
     save('land'+i,.24)
     layer(60007,.01,.23,pitch*1.35,.8)
-    layer(543641,.14,.32,1.4*pitch,.38,.04)
     save('hop'+i,.18)
     layer(847351,.01,.27,pitch,.8)
     layer(257345,.12+i*.22,.23,1.31*pitch,.4,.06)
