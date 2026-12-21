@@ -171,8 +171,8 @@ public sealed class CoinRain : ActionMinigame
                 match.PlayCue("mine");
                 foreach(var p in players)
                 {
-                    var offset=p.ArenaPosition-d.Position;
-                    if(offset.Length>BlastRadius || p.JumpHeight>40) continue;
+                    var offset=(p.ArenaPosition-d.Position).WithZ(0);
+                    if(offset.Length>BlastRadius) continue;
                     p.Impulse=(offset.Length<1 ? p.Facing : offset.Normal)*1350;
                     int lost=Math.Min(4,p.Points);
                     p.Points-=lost;

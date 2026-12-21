@@ -35,7 +35,17 @@ public sealed partial class BoardView
         };
         if(game.Mode==RivalMode.Broadside) pitch=62;
         ViewCamera.WorldRotation=Rotation.FromPitch(pitch);
-        ViewCamera.WorldPosition=ArenaCenter+Vector3.Up*47-ViewCamera.WorldRotation.Forward*(game.Mode==RivalMode.Ink?1480:game.Mode==RivalMode.Crown?1820:game.Parkour || game.Mode==RivalMode.Broadside?1570:pitch<60?1360:1220);
+        // Bias toward the near shore so the closest spawn stays visible at the tighter zoom.
+        var focus=game.Mode==RivalMode.Crown ? ArenaCenter-Vector3.Forward*55 : ArenaCenter+Vector3.Up*47;
+        float range=game.Mode switch
+        {
+            // Horizontal FOV crops the top and bottom on ultrawide displays.
+            RivalMode.Crown=>1420*Math.Max(1f,Screen.Aspect/(16f/9f)),
+            RivalMode.Ink=>1480,
+            RivalMode.Fuse or RivalMode.Broadside=>1570,
+            _=>pitch<60?1360:1220
+        };
+        ViewCamera.WorldPosition=focus-ViewCamera.WorldRotation.Forward*range;
         float t=Time.Now;
         switch(game.Mode)
         {
