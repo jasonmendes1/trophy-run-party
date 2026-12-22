@@ -63,12 +63,13 @@ internal sealed partial class CoveMesh
         Cone(p+Z*r*.7f,r*.79f,r*.38f,r*.44f,color,6,.86f);
     }
 
-    public enum Layer { Islands, Ship, Surf, Mine, Arena, Lava, Void, Platform, Slab, Bronze, Silver, GoldCoin, Warning, Track, Hurdle, Gate, Rival, Reef, Archipelago, Crown, Glider, Sloop, CupChest, Gym }
+    public enum Layer { Islands, Ship, Surf, Mine, Arena, Lava, Void, Platform, Slab, Bronze, Silver, GoldCoin, Warning, Track, Hurdle, Gate, Rival, Reef, Archipelago, Crown, Glider, Sloop, CupChest, Gym, PierDeck, PierCrate, PierPost, PierBomb, PierSpeed, PierExtra, PierHeat, PierFlood }
 
     public Model Build(Material material,Layer layer,RivalMode mode=RivalMode.Broadside)
     {
         switch(layer)
         {
+            case >= Layer.PierDeck and <= Layer.PierFlood: scale=1; PierModel(layer); break;
             case Layer.Gym: scale=1; SchoolGym(); break;
             case Layer.Track: scale=1; Route(RivalMode.Hurdles); break;
             case Layer.Reef: scale=1; Route(RivalMode.Gates); break;

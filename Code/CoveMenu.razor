@@ -9,33 +9,41 @@
     int index=me?.Character??0;
     var captain=BoardGameManager.Crew[index];
     <img class="seascape" src="/ui/menu/cove.jpg"/>
-    <div class="port">
+    <div class="port @(arcade?"browsing":"")">
         <img class="masthead" src="/ui/menu/title.png"/>
         @if(arcade && Networking.IsHost && (!Networking.IsActive || M.Players.Count()>=2))
         {
-            <div class="deck arcade">
-                <div class="setting">
-                    <div class="return" onclick=@(()=>page=(page+2)%3)>‹ Prev</div>
-                    <div class="kicker">@(page==0?"CLASSICS":page==1?"PVP ARENA":"PVP + RACES")</div>
-                    <div class="return" onclick=@(()=>page=(page+1)%3)>Next ›</div>
+            <div class="deck arcade @(page==1?"arenaList":"")">
+                <div class="sectiontitle">Minigames</div>
+                <div class="tabs">
+                    @for(int i=0;i<Sections.Length;i++)
+                    {
+                        int tab=i;
+                        <div class="tab @(page==tab?"on":"")" onclick=@(()=>page=tab)>@Sections[tab]</div>
+                    }
                 </div>
-                @if(page==1)
+                @foreach(var game in Enumerable.Range(0,M.Challenge.GameCount)
+                    .Where(i=>Section(M.Challenge.GameAt(i))==page)
+                    .OrderBy(i=>M.Challenge.GameAt(i) is RiffTide or RivalGame { Mode:RivalMode.Snowball } ? 0 : 1))
                 {
-                    int snow=M.Challenge.GameCount-1;
-                    <div class="launch" onclick=@(()=>Practice(snow))>
-                        <img src="/ui/items/snowball.png"/><div>@M.Challenge.GameAt(snow).Name</div><div class="chev">›</div>
-                    </div>
-                }
-                @for(int i=page*5;i<System.Math.Min(M.Challenge.GameCount,page*5+5);i++)
-                {
-                    int game=i;
-                    var info=M.Challenge.GameAt(i);
-                    var icon=info is RivalGame rival?rival.Icon:Games[i].Icon;
+                    var info=M.Challenge.GameAt(game);
                     <div class="launch" onclick=@(()=>Practice(game))>
-                        <img src="@($"/ui/{icon}.png")"/><div>@info.Name</div><div class="chev">›</div>
+                        @if(info is RiffTide)
+                        {
+                            <RiffIcon />
+                        }
+                        else
+                        {
+                            <img src="@($"/ui/{Icon(info)}.png")"/>
+                        }
+                        <div class="description">
+                            <div class="gameTitle">@info.Name</div>
+                            <div class="objective">@Objective(info)</div>
+                        </div>
+                        <div class="chev">›</div>
                     </div>
                 }
-                <div class="return" onclick=@(()=>arcade=false)>← Back to lobby</div>
+                <div class="return" onclick=@(()=>arcade=false)>‹ Back to lobby</div>
             </div>
         }
         else
@@ -50,13 +58,13 @@
                 </div>
                 @if(Networking.IsHost && !Networking.IsActive)
                 {
-                    <div class="launch primary" onclick=@M.OpenLobby><img src="/ui/spaces/start.png"/><div>Host friends lobby</div><div class="chev">›</div></div>
-                    <div class="launch" onclick=@M.StartMatch><img src="/ui/items/roll.png"/><div>Solo adventure</div><div class="chev">›</div></div>
+                    <div class="launch primary" onclick=@M.OpenLobby><img src="/ui/spaces/start.png"/><div>Host a lobby</div><div class="chev">›</div></div>
+                    <div class="launch" onclick=@M.StartMatch><img src="/ui/items/roll.png"/><div>Play solo</div><div class="chev">›</div></div>
                     <div class="launch" onclick=@(()=>arcade=true)><img src="/ui/spaces/battle.png"/><div>Minigames</div><div class="chev">›</div></div>
                 }
                 else
                 {
-                    <div class="kicker">@($"FRIENDS LOBBY    •    {M.Players.Count()} / 4")</div>
+                    <div class="kicker">@($"PLAYERS    •    {M.Players.Count()} / 4")</div>
                     <div class="roster">
                         @foreach(var p in M.Players)
                         {
@@ -104,7 +112,7 @@
         <div class="openmenu" onclick=@BackToHarbor>‹ Main menu</div>
     }
     <div class="help audioOpen" onclick=@(()=>audioOpen=true)>Sound</div>
-    <div class="help" onclick=@(()=>help=true)>?   How to play</div>
+    <div class="help" onclick=@(()=>help=true)>How to play</div>
 }
 else if(M!=null && !M.Ceremony && !M.MenuOpen)
 {
@@ -130,10 +138,10 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
             else if(help)
             {
                 <div class="heading">How to play</div>
-                <div class="line"><img src="/ui/items/kraken.png"/><div>Win by collecting the most trophies. Each Kraken Cup costs 25 coins.</div></div>
-                <div class="line"><img src="/ui/items/roll.png"/><div>Use one item before rolling. Press Space to roll and choose your route at forks.</div></div>
-                <div class="line"><img src="/ui/spaces/battle.png"/><div>Win minigames for coins. Blue and red spaces double in the last five rounds.</div></div>
-                <div class="note">Hold H for spaces   •   Tab to explore   •   M for menu</div>
+                <div class="line"><img src="/ui/items/kraken.png"/><div>Collect the most Kraken Cups to win. Each cup costs 25 coins.</div></div>
+                <div class="line"><img src="/ui/items/roll.png"/><div>You can use an item before you roll. Press Space to roll, then pick a path at each fork.</div></div>
+                <div class="line"><img src="/ui/spaces/battle.png"/><div>Earn coins in minigames. Blue and red spaces are worth double in the final five rounds.</div></div>
+                <div class="note">Hold H for space details   •   Tab to explore   •   M for menu</div>
                 <div class="launch primary" onclick=@(()=>help=false)>Back</div>
             }
             else
@@ -154,7 +162,7 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
 
 @code {
     public BoardGameManager M {get;set;}
-    int page=1;
+    int page;
     bool arcade,help,confirm,audioOpen;
     void BackToHarbor() => Game.ChangeScene("scenes/harbor.scene");
     protected override void OnAfterTreeRender(bool firstTime)
@@ -167,9 +175,38 @@ else if(M!=null && !M.Ceremony && !M.MenuOpen)
             StateHasChanged();
         }
     }
-    static readonly (string Title,string Icon)[] Games={
-        ("Signal Rush","spaces/swap"),("Fuse Watch","items/landmine"),("Lava Floor","spaces/curse"),
-        ("Coin Rain","items/coin"),("Bumper Platforms","spaces/duel")
+    static readonly string[] Sections={"Classics","Arena","Races & more"};
+    static int Section(IMinigame game) => game switch
+    {
+        RivalGame { Race:true } or RivalGame { Mode:RivalMode.Pearl or RivalMode.Mines } => 2,
+        RivalGame or PowderPier => 1,
+        _ => 0
+    };
+    static string Icon(IMinigame game) => game switch
+    {
+        PowderPier => "items/powderkeg",
+        RivalGame rival => rival.Icon,
+        SignalRush => "spaces/swap",
+        FuseWatch => "items/landmine",
+        LavaFloor => "spaces/curse",
+        CoinRain => "items/coin",
+        _ => "spaces/duel"
+    };
+    static string Objective(IMinigame game) => game switch
+    {
+        PowderPier => "Blast crates and survive three rounds",
+        RiffTide => "Tap keys 1–5 in time with the music",
+        SignalRush => "Match the arrow before your rivals",
+        FuseWatch => "Grab the coin and avoid the mine",
+        LavaFloor => "Keep moving as the tiles fall",
+        CoinRain => "Catch coins worth 1, 3 or 5 points",
+        BumperPlatforms => "Knock your rivals into the sea",
+        RivalGame { Mode:RivalMode.Snowball } => "Score a point for every hit",
+        RivalGame { Mode:RivalMode.Broadside } => "Sink rival ships with your cannons",
+        RivalGame { Mode:RivalMode.Fuse } => "Throw the worm and escape its coils",
+        RivalGame { Mode:RivalMode.Mines } => "Blast rivals off the gold record",
+        RivalGame { Mode:RivalMode.Barrage } => "Race to the finish over three laps",
+        _ => game.Goal
     };
     void Toggle()
     {

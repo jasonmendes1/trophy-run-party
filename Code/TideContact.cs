@@ -14,7 +14,7 @@ public sealed partial class RivalGame
 
     // Same scale and facing convention as BoardView. The strike follows the
     // animated limb, while the receiving torso is a small vertical capsule.
-    static readonly float[] BodyRadius={17,16,17,18};
+    static readonly float[] TorsoRadii={17,16,17,18};
     static readonly float[] ModelSpan={271.435f,278.047f,251.31f,244.75f};
     static Vector3 BodyOrigin(PartyPlayerState p)=>p.ArenaPosition+
         Vector3.Up*(5+p.JumpHeight)+p.Facing*5.39f;
@@ -27,7 +27,7 @@ public sealed partial class RivalGame
         var tips=ShoveTips[attacker.Character];
         var r=Rotation.LookAt(direction)*Rotation.FromPitch(-12);
         var offset=BodyOrigin(attacker)-BodyOrigin(other);
-        float radius=BodyRadius[other.Character];
+        float radius=TorsoRadii[other.Character];
         for(int side=0;side<2;side++)
         {
             int n=k*2+side;

@@ -89,7 +89,7 @@ internal sealed class KartCircuit
     }
 }
 
-internal sealed class IslandBake
+internal sealed class MeshBake
 {
     public float[] Points {get;set;}
     public int[] Faces {get;set;}
@@ -99,7 +99,12 @@ internal sealed partial class CoveMesh
 {
     Model Archipelago(Material material)
     {
-        var bake=FileSystem.Mounted.ReadJson<IslandBake>("ui/karts/circuit/islands.json");
+        var bake=FileSystem.Mounted.ReadJson<MeshBake>("ui/karts/circuit/islands.json");
+        return BuildBake(material,bake,new BBox(new(-15001,-15001,-200),new Vector3(15001,15001,3000)));
+    }
+
+    public Model BuildBake(Material material,MeshBake bake,BBox bounds)
+    {
         var f=bake.Faces;
         var p=bake.Points;
         scale=1;
@@ -112,7 +117,7 @@ internal sealed partial class CoveMesh
                 Tri(LocalPoint(f[i]),LocalPoint(f[i+1]),LocalPoint(f[i+2]),f[i+3]);
             var mesh=new Mesh(material);
             mesh.CreateVertexBuffer(vertices.Count,vertices);
-            mesh.Bounds=new BBox(new(-15001,-15001,-200),new Vector3(15001,15001,3000));
+            mesh.Bounds=bounds;
             model.AddMesh(mesh);
         }
         return model.Create();

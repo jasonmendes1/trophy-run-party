@@ -16,6 +16,7 @@ internal sealed class MusicManager
             (match.Phase == TurnPhase.ResultsScreen && match.Players.Any(p => p.Placement == 1 && p.Prize > 0)))
             return Victory;
         if (match.Phase == TurnPhase.Battle) return "minigame_chaos";
+        if (match.Phase == TurnPhase.ActiveMatch && match.Challenge?.GameMode is RiffTide) return "riff_tide";
         if (match.InArena)
             return match.Challenge?.GameMode is RivalGame { Race: true }
                 ? "minigame_race" : "minigame_chaos";
@@ -46,11 +47,18 @@ internal sealed class MusicManager
             playing.DistanceAttenuation = false;
             playing.OcclusionEnabled = false;
             playing.ReverbEnabled = false;
-            playing.Volume = next == Victory ? .48f : 0f;
+            playing.Volume = next == Victory ? .48f : next=="riff_tide" ? .65f : 0f;
         }
 
         // Never restart the fanfare while the podium stays on screen.
         if (current == Victory || !playing.IsValid()) return;
+        if(current=="riff_tide")
+        {
+            playing.Paused=match.MenuOpen && !Networking.IsActive;
+            if(!playing.Paused && Math.Abs(playing.Time-match.Elapsed)>.09f)
+                playing.Time=match.Elapsed;
+            return;
+        }
         float target = match?.Phase switch
         {
             TurnPhase.IntroCountdown or TurnPhase.Roulette or TurnPhase.Bonus => .19f,

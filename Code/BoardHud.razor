@@ -37,7 +37,7 @@
             <div class="eyebrow">@(M.Practice ? Networking.IsActive?"FRIENDS":"SOLO" : "ROUND")</div>
             <div class="count">@(M.Practice ? "Practice" : $"{M.Round} / {M.TotalRounds}")</div>
         </div>
-        @foreach(var p in M.SnowView ? M.Combatants : M.InArena ? M.Players : M.TurnOrder)
+        @foreach(var p in M.SnowView || (M.InArena && M.Challenge.GameMode is PowderPier) ? M.Combatants : M.InArena ? M.Players : M.TurnOrder)
         {
             var rewarding=M.Phase==TurnPhase.TrophyReward && p.IsTurnActive;
             var credited=rewarding && M.Elapsed>=BoardGameManager.TrophyCredit;
@@ -47,10 +47,10 @@
                     <img src="@($"/ui/crew/{BoardGameManager.Crew[p.Character].ToLowerInvariant()}.png")"/>
                 </div>
                 <div class="details">
-                    <div class="name">@(M.SnowView && p.Seat==M.DummySeat ? "CPU" : p.DisplayName)</div>
+                    <div class="name">@(p.Seat==M.DummySeat ? "CPU" : p.DisplayName)</div>
                     @if (M.InArena)
                     {
-                        <div class="eyebrow">@(M.Survival ? p.Eliminated ? "OUT" : "IN PLAY" : M.Challenge.GameMode is RivalGame raceCard ? raceCard.Progress(p) : $"{p.Points} PTS")</div>
+                        <div class="eyebrow">@(M.Challenge.GameMode is PowderPier ? $"{p.Points} PTS"+(p.LastDelta>0?$"  +{p.LastDelta}":"" )+(p.Eliminated?"  OUT":"") : M.Survival ? p.Eliminated ? "OUT" : "IN PLAY" : M.Challenge.GameMode is RivalGame raceCard ? raceCard.Progress(p) : $"{p.Points} PTS")</div>
                         @if(M.Challenge.GameMode is RivalGame { Mode:RivalMode.Broadside })
                         {
                             <div class="hull">
@@ -84,7 +84,11 @@
         var theme=mode is RivalGame themed ? themed.Mode.ToString().ToLowerInvariant() : "";
         var me=M.LocalPlayer;
         var locked=me!=null && me.AnsweredBeat==M.Beat;
-        @if (M.Phase==TurnPhase.ActiveMatch && M.ActionMode)
+        @if (M.Phase==TurnPhase.ActiveMatch && mode is RiffTide)
+        {
+            <RiffHighway Match=@M style="position:absolute; width:100%; height:100%;" />
+        }
+        else if (M.Phase==TurnPhase.ActiveMatch && M.ActionMode)
         {
             @if (mode is RivalGame { Mode:RivalMode.Barrage } && me!=null && !me.Eliminated)
             {
@@ -139,10 +143,30 @@
             }
             <div class="clock challenge @theme">
                 <div class="eyebrow">@mode.Name</div>
-                <div class="count">@(mode is RivalGame { Mode:RivalMode.Fuse } ? M.RelayDeadline<=0?$"{RivalGame.LarvaLifetime:0.0}s":M.RelayDeadline<=Time.Now?"LETHAL":$"{M.RelayDeadline-Time.Now:0.0}s" : $"{Seconds(mode.Duration)}s")</div>
+                <div class="count">@(mode is PowderPier ? $"Round {M.PierRound}/3" : mode is RivalGame { Mode:RivalMode.Fuse } ? $"Round {M.RelayRound}/{RivalGame.RelayRounds}" : $"{Seconds(mode.Duration)}s")</div>
             </div>
             <div class="playhint @theme">
-                @if (M.SnowView && me!=null && me.Eliminated) { <div>Watching from the bleachers</div> }
+                @if(mode is PowderPier)
+                {
+                    var winner=M.Combatants.FirstOrDefault(p=>!p.Eliminated);
+                    var tide=PowderPier.Tide(0)+M.PierStart-Time.Now;
+                    @if(M.PierBreak>0)
+                    {
+                        <div>@(winner==null?"Draw!":(winner.Seat==M.DummySeat?"CPU":winner.DisplayName)+" wins!")  ·  Round @M.PierRound</div>
+                    }
+                    else if(Time.Now<M.PierStart) { <div>Round @M.PierRound  ·  Get ready!</div> }
+                    else if(me==null || me.Eliminated) { <div>Spectating</div> }
+                    else
+                    {
+                        int free=me.PierCapacity-M.Pier.Count(c=>c.Fuse>0 && c.Owner==me.Seat);
+                        <div>@($"WASD move   ·   Space bomb {free}/{me.PierCapacity}   ·   Speed {1+me.PierSpeed}   ·   "+(tide>0?$"Tide in {System.Math.Ceiling(tide)}s":"Rising tide!"))</div>
+                    }
+                }
+                else if (mode is RivalGame { Mode:RivalMode.Fuse } && M.RelayWinner>=0)
+                {
+                    <div>@(M.RelayWinner==M.DummySeat?"CPU":M.Seats[M.RelayWinner].DisplayName) wins round @M.RelayRound!</div>
+                }
+                else if (M.SnowView && me!=null && me.Eliminated) { <div>Watching from the bleachers</div> }
                 else if (me==null || me.Eliminated) { <div>Spectating</div> }
                 else if (mode is RivalGame rivals)
                 {
@@ -219,6 +243,16 @@
                                     <img class="emblem" src="@($"/ui/{entry.Icon}.png")"/>
                                     <div class="tag">@(entry.Race ? "RACE" : "PVP")</div>
                                 }
+                                else if(game is PowderPier)
+                                {
+                                    <img class="emblem" src="/ui/items/powderkeg.png"/>
+                                    <div class="tag">SURVIVAL</div>
+                                }
+                                else if(game is RiffTide)
+                                {
+                                    <RiffIcon />
+                                    <div class="tag">RHYTHM</div>
+                                }
                                 else if(game is SignalRush)
                                 {
                                     <div class="arrows">← ↑ ↓ →</div>
@@ -247,7 +281,7 @@
                                     <img class="bumptwo" src="/ui/crew/skipper.png"/>
                                 }
                             </div>
-                            <div class="gamename">@game.Name</div>
+                            <div class="gamename @(game.Name.Length>16?"longname":"")">@game.Name</div>
                         </div>
                     }
                     @if(reveal<0)
@@ -273,18 +307,27 @@
                 {
                     <div class="eyebrow">@mode.Name</div>
                     <div class="title">@mode.Goal</div>
-                    <div>@(M.ActionMode && mode is not RivalGame ? $"{mode.Controls}  ·  ← → Turn" : mode.Controls)</div>
+                    <div>@(M.ActionMode && mode is not RivalGame and not PowderPier ? $"{mode.Controls}  ·  ← → Turn" : mode.Controls)</div>
                     <div class="arrow" style="@Pop(M.Elapsed%1)">@Seconds(PartyMatchController.Countdown)</div>
                 }
                 else if (M.Phase==TurnPhase.MatchEnded)
                 {
-                    <div class="title">@(mode is RivalGame { Race:true } ? "Finish!" : mode is RivalGame { Mode:RivalMode.Fuse } ? "Last pirate standing!" : M.Survival ? "Last stand!" : "Time's up!")</div>
+                    <div class="title">@(mode is RivalGame { Race:true } ? "Finish!" : mode is PowderPier or RivalGame { Mode:RivalMode.Fuse } ? "Three rounds complete!" : M.Survival ? "Last stand!" : "Time's up!")</div>
                 }
                 else
                 {
                     <div class="eyebrow">@mode.Name</div>
                     var winners=M.Players.Where(p=>p.Placement==1 && p.Prize>0).ToArray();
-                    <div class="title">@(winners.Length==1 ? $"{winners[0].DisplayName} wins!" : winners.Length>1 ? "Joint winners!" : "Results")</div>
+                    @if(mode is PowderPier && M.DummySeat>=0)
+                    {
+                        var cpu=M.Seats[M.DummySeat];
+                        <div class="title">@(winners.Length==0?"CPU wins!":cpu.Points==winners[0].Points?"Draw!":$"{winners[0].DisplayName} wins!")</div>
+                        <div class="small">@($"CPU • {cpu.Points} pts")</div>
+                    }
+                    else
+                    {
+                        <div class="title">@(winners.Length==1 ? $"{winners[0].DisplayName} wins!" : winners.Length>1 ? "Joint winners!" : "Results")</div>
+                    }
                     @if(!M.Practice && M.Round<M.TotalRounds && M.Players.Count()>1)
                     {
                         <div class="small">Next round rolls in this order</div>

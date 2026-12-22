@@ -33,29 +33,11 @@ internal sealed partial class CoveMesh
                     }
                 break;
             case RivalMode.Crown: RoyalCourt(); break;
-            case RivalMode.Fuse: Clockworks(); ParkourMesh(); break;
+            case RivalMode.Fuse: KrakenMaw(); break;
             case RivalMode.Ink: PaintDesk(); break;
             case RivalMode.Hill: LilyPond(); break;
             case RivalMode.Pearl: SunkenVault(); break;
             case RivalMode.Mines: VinylClub(); break;
-        }
-    }
-
-    void ParkourMesh()
-    {
-        foreach(var l in RivalGame.Layout(true))
-        {
-            var p=Y*l.X-X*l.Y;
-            void Slab(float h,float depth,float inset,int color)
-            {
-                var a=X*(l.Width/2-inset);
-                var b=p+Z*(h-depth*.5f);
-                Beam(b-a,b+a,l.Depth-inset*2,depth,color);
-            }
-            Slab(l.Height-9,l.Height-9,3,0x183049);
-            Slab(l.Height-3,8,0,Gold);
-            Slab(l.Height,4,5,0x6a8b99);
-            for(int i=-1;i<=1;i++) Cone(p+X*i*26+Z*l.Height,5,5,2,Dark,8);
         }
     }
 
@@ -92,7 +74,7 @@ internal sealed partial class CoveMesh
                 Cone(tower+Z*291,8,2,26,Gold,8);
             }
         }
-        foreach(var l in RivalGame.Layout(false))
+        foreach(var l in RivalGame.CrownLayout())
         {
             var basePos=Local(new Vector3(l.X,l.Y,0));
             float r=l.Width*.5f;
@@ -106,44 +88,6 @@ internal sealed partial class CoveMesh
             for(int k=0;k<l.Height/RivalGame.StepUp;k++)
                 Cone(roof+X*(k-(l.Height/RivalGame.StepUp-1)*.5f)*30,12,12,1,Cream,4);
         }
-    }
-
-    void Cog(Vector3 p,float radius,int color)
-    {
-        Cone(p,radius,radius,13,color,32);
-        for(int k=0;k<16;k++)
-        {
-            var d=Rad(k*Tau/16);
-            Beam(p+d*radius*.92f+Z*7,p+d*radius*1.14f+Z*7,radius*.21f,13,color);
-            if(k%2==0) Cone(p+d*radius*.69f+Z*13,radius*.13f,radius*.13f,2,Dark,8);
-        }
-        Cone(p+Z*13,radius*.32f,radius*.28f,19,Dark,8);
-        Cone(p+Z*32,radius*.16f,radius*.16f,6,Gold,8);
-    }
-
-    void Clockworks()
-    {
-        FloorStrip(0,3200,6100,-100,0x241c2f);
-        for(int j=-5;j<=5;j++)
-            foreach(int side in new[]{-1,1})
-                Cog(X*j*198+Y*side*(j%2==0?563:536)-Z*53,j%2==0?111:67,j%2==0?0xba6732:0x62768b);
-        FloorStrip(0,785,890,-1,0x294456);
-        for(int i=-7;i<=7;i++)
-            for(int j=-4;j<=4;j++)
-            {
-                var p=X*i*99+Y*j*99-Z*5;
-                Beam(p-X*48,p+X*48,96,10,0x466273);
-                Cone(p+X*39+Y*39+Z*5,4,4,2,Gold,6);
-            }
-        Cone(-Z*3,229,229,4,0x1e273c,64);
-        Hoop(232,11,2,0xff963a,64);
-        for(int i=0;i<60;i++)
-        {
-            var d=Rad(i*Tau/60);
-            Beam(d*(i%5==0?170:196)+Z*2,d*212+Z*2,i%5==0?11:4,2,i%5==0?Gold:Cream);
-        }
-        foreach(int s in new[]{-1,1})
-            for(int j=-2;j<=2;j++) Cog(X*s*851+Y*j*124-Z*27,56,Gold);
     }
 
     void PaintDesk()

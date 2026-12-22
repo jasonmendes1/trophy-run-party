@@ -79,7 +79,8 @@ public sealed partial class BoardGameManager
 public sealed partial class RivalGame
 {
     public const float GymScale=2f;
-    public const float SnowHeight=54;
+    public const float SnowHeight=63;
+    const float BodyRadius=14, BallRadius=6;
     const float SnowSpeed=1960, SnowGravity=74;
     public const float SnowDelay=.72f;
     static readonly Vector3[] SnowStarts={
@@ -88,7 +89,7 @@ public sealed partial class RivalGame
     };
     float lastSnowTime;
     public static float DuckAmount(PartyPlayerState p)=>p.SnowDuck*p.SnowDuck*(3-2*p.SnowDuck);
-    public static Vector3 SnowEye(PartyPlayerState p)=>p.ArenaPosition+Vector3.Up*(42-21*DuckAmount(p)+p.JumpHeight);
+    public static Vector3 SnowEye(PartyPlayerState p)=>p.ArenaPosition+Vector3.Up*(49-24.5f*DuckAmount(p)+p.JumpHeight);
     public static Vector3 SnowAt(ArenaShot shot,float time)
     {
         float t=Math.Max(0,time-shot.Born);
@@ -164,7 +165,7 @@ public sealed partial class RivalGame
             {
                 if(q==p || q.Eliminated) continue;
                 var d=p.ArenaPosition-q.ArenaPosition;
-                if(d.Length<34) p.ArenaPosition+=d.Normal*(34-d.Length)*.5f;
+                if(d.Length<40) p.ArenaPosition+=d.Normal*(40-d.Length)*.5f;
             }
             var at=p.ArenaPosition;
             p.ArenaPosition=new(Math.Clamp(at.x,-494*GymScale,494*GymScale),Math.Clamp(at.y,-292*GymScale,292*GymScale),0);
@@ -186,13 +187,13 @@ public sealed partial class RivalGame
             {
                 if(q==owner || q.Eliminated || q.ShieldUntil>now) continue;
                 // Lower all three collision spheres with the animated torso.
-                float top=SnowHeight-12-26*DuckAmount(q);
+                float top=SnowHeight-BodyRadius-30*DuckAmount(q);
                 for(int part=0;part<3;part++)
                 {
-                    float height=12+(top-12)*part*.5f;
+                    float height=BodyRadius+(top-BodyRadius)*part*.5f;
                     var center=q.ArenaPosition+Vector3.Up*(q.JumpHeight+height);
                     float u=Math.Clamp(Vector3.Dot(center-start,ray)/lengthSq,0,1);
-                    if(u<first && (start+ray*u-center).Length<=18) { first=u; hit=q; }
+                    if(u<first && (start+ray*u-center).Length<=BodyRadius+BallRadius) { first=u; hit=q; }
                 }
             }
             if(hit!=null)

@@ -170,7 +170,12 @@ public sealed partial class BoardView : Component
             }
             if(game.Mode==RivalMode.Gates) clip="glide";
             if(game.Mode==RivalMode.Barrage) clip="drive";
-            if(player.StunnedUntil>Time.Now)
+            if(game.Mode==RivalMode.Fuse && match.Constricting && player.Seat==match.Carrier)
+            {
+                clip="struggle";
+                age=Time.Now-match.SqueezeStart;
+            }
+            else if(player.StunnedUntil>Time.Now)
             {
                 clip=game.Mode==RivalMode.Hill?"fall":"recoil";
                 age=(game.Mode==RivalMode.Hill?RivalGame.FallSeconds:game.Mode==RivalMode.Crown?1.5f:1f)+Time.Now-player.StunnedUntil;
@@ -326,6 +331,13 @@ public sealed partial class BoardView : Component
                 jumpHeight+=AnimateGrab(grab,p,pawn,pos);
             pawn.WorldPosition = pos + Vector3.Up*((OnPodium ? 0 : 1) + jumpHeight - model.Bounds.Mins.z*pawn.WorldScale.z)
                 + pawn.WorldRotation.Forward.WithZ(0)*size*(action ? .07f : .14f);
+            if(match.Constricting && p.Seat==match.Carrier)
+            {
+                float t=Smooth((Time.Now-match.SqueezeStart)/RivalGame.SqueezeTime);
+                pawn.WorldScale*=new Vector3(1-.17f*t,1-.17f*t,1+.06f*t);
+                pawn.WorldRotation=facing*Rotation.FromRoll(MathF.Sin(Time.Now*27)*(4+6*t));
+                pawn.WorldPosition+=Vector3.Up*10*t;
+            }
             if (Striking) StrikePose(p,pawn,pos);
             else if (p.IsTurnActive && !inArena && !match.Ceremony)
                 ReactOnBoard(pawn, pos);

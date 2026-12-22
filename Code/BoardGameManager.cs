@@ -290,7 +290,8 @@ public sealed partial class BoardGameManager : Component
         UpdateJettyLook();
         UpdateKartLook();
         if(MenuOpen && !Networking.IsActive) return;
-        if(!MenuOpen) ReadChallengeInput();
+        if(Phase!=TurnPhase.ActiveMatch) LocalFrets=0;
+        if(!MenuOpen || Challenge?.GameMode is RiffTide) ReadChallengeInput();
         if(!MenuOpen && Phase==TurnPhase.Battle && Beat>0 && Fighting)
         {
             if(Input.Keyboard.Pressed("a")) HitSignal(Beat,0);

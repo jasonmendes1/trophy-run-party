@@ -16,7 +16,8 @@ public sealed class PartyMatchController
     {
         this.match=match;
         games=new IMinigame[]{new SignalRush(match),new FuseWatch(match),new LavaFloor(match),new CoinRain(match),new BumperPlatforms(match)}
-            .Concat(Enum.GetValues<RivalMode>().Select(mode=>new RivalGame(match,mode))).ToArray();
+            .Concat(Enum.GetValues<RivalMode>().Select(mode=>new RivalGame(match,mode)))
+            .Append(new RiffTide(match)).Append(new PowderPier(match)).ToArray();
     }
 
     public IMinigame GameMode => games[match.ModeIndex];
@@ -82,7 +83,7 @@ public sealed partial class BoardGameManager
     [Rpc.Host]
     public void Answer(int round,int beat,int input)
     {
-        if (CoinTaken || beat<=0 || ActionMode || Phase!=TurnPhase.ActiveMatch || round!=Round || beat!=Beat || input<0 || input>=SignalRush.Directions.Length ||
+        if (CoinTaken || beat<=0 || ActionMode || Challenge.GameMode is RiffTide || Phase!=TurnPhase.ActiveMatch || round!=Round || beat!=Beat || input<0 || input>=SignalRush.Directions.Length ||
             Elapsed>=Challenge.GameMode.Duration || Elapsed>=Beat*PartyMatchController.BeatSeconds) return;
         var p=Players.FirstOrDefault(x=>x.PlayerId==Rpc.Caller.Id);
         if (p==null || p.AnsweredBeat==beat || (ModeIndex==1 && input!=1)) return;
@@ -101,6 +102,7 @@ public sealed partial class BoardGameManager
     void ReadChallengeInput()
     {
         if(Phase!=TurnPhase.ActiveMatch || LocalPlayer==null) return;
+        if(Challenge.GameMode is RiffTide) { ReadFrets(); return; }
         if(ActionMode) { SendArenaInput(); return; }
         if(CoinTaken || LocalPlayer.AnsweredBeat==Beat) return;
         if(ModeIndex==0)
@@ -135,16 +137,17 @@ public sealed partial class BoardGameManager
                 break;
             case TurnPhase.IntroCountdown when Elapsed>=PartyMatchController.Countdown:
                 Enter(TurnPhase.ActiveMatch);
-                if(!ActionMode) NextSignal();
+                if(!ActionMode && Challenge.GameMode is not RiffTide) NextSignal();
                 break;
             case TurnPhase.ActiveMatch:
+                if(Challenge.GameMode is RiffTide) TickRiff();
                 if((Elapsed>=Challenge.GameMode.Duration && Challenge.GameMode is not LavaFloor and not RivalGame { Mode:RivalMode.Fuse }) || SimulateArena())
                 {
                     Enter(TurnPhase.MatchEnded);
                     Challenge.Award();
                     PlayCue("victory");
                 }
-                else if(!ActionMode && Elapsed>=Beat*PartyMatchController.BeatSeconds) NextSignal();
+                else if(!ActionMode && Challenge.GameMode is not RiffTide && Elapsed>=Beat*PartyMatchController.BeatSeconds) NextSignal();
                 break;
             case TurnPhase.MatchEnded when Elapsed>=.6f:
                 Enter(TurnPhase.ResultsScreen);

@@ -23,6 +23,9 @@ public sealed class PartyPlayerState : Component
     [Sync(SyncFlags.FromHost)] public int ItemsUsed { get; set; }
     [Sync(SyncFlags.FromHost)] public int DamageTaken { get; set; }
     [Sync(SyncFlags.FromHost)] public int Points { get; set; }
+    [Sync(SyncFlags.FromHost)] public int PierCapacity { get; set; }
+    [Sync(SyncFlags.FromHost)] public int PierSpeed { get; set; }
+    [Sync(SyncFlags.FromHost)] public RiffState Riff { get; set; }
     [Sync(SyncFlags.FromHost)] public int AnsweredBeat { get; set; }
     [Sync(SyncFlags.FromHost)] public int LastAnswer { get; set; }
     [Sync(SyncFlags.FromHost)] public int LastDelta { get; set; }
@@ -96,6 +99,7 @@ public sealed class PartyPlayerState : Component
         DashHits=TurnInput=0;
         DashReady=InputUntil=JumpHeight=VerticalSpeed=JumpReady=0;
         Points=AnsweredBeat=LastAnswer=LastDelta=Placement=Prize=0;
+        Riff=default;
     }
     public bool Occupied => PlayerId != Guid.Empty;
 

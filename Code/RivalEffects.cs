@@ -30,7 +30,7 @@ public sealed partial class BoardView
         }
         Place(model,Vector3.Zero,Color.White,Vector3.One);
         float pitch=game.Mode switch {
-            RivalMode.Crown=>74, RivalMode.Ink=>86, RivalMode.Fuse=>72,
+            RivalMode.Crown=>74, RivalMode.Ink=>86, RivalMode.Fuse=>81,
             RivalMode.Mines=>71, RivalMode.Hill=>56, RivalMode.Pearl=>59, _=>65
         };
         if(game.Mode==RivalMode.Broadside) pitch=62;
@@ -42,7 +42,8 @@ public sealed partial class BoardView
             // Horizontal FOV crops the top and bottom on ultrawide displays.
             RivalMode.Crown=>1420*Math.Max(1f,Screen.Aspect/(16f/9f)),
             RivalMode.Ink=>1480,
-            RivalMode.Fuse or RivalMode.Broadside=>1570,
+            RivalMode.Fuse=>1185*Math.Max(1f,Screen.Aspect/(16f/9f)),
+            RivalMode.Broadside=>1570,
             _=>pitch<60?1360:1220
         };
         ViewCamera.WorldPosition=focus-ViewCamera.WorldRotation.Forward*range;
@@ -50,14 +51,7 @@ public sealed partial class BoardView
         switch(game.Mode)
         {
             case RivalMode.Fuse:
-                float left=match.RelayDeadline>0 ? Math.Clamp(match.RelayDeadline-t,0,RivalGame.LarvaLifetime):RivalGame.LarvaLifetime;
-                var dir=Rotation.FromYaw(left*360/RivalGame.LarvaLifetime)*Vector3.Forward;
-                var hand=Place(board.Deck,dir*90+Vector3.Up*132,left<2?new Color(2,.07f,.02f):new Color(1,.82f,.24f),
-                    new Vector3(180,9,3)/board.Deck.Bounds.Size);
-                hand.WorldRotation=Rotation.LookAt(dir);
-                Disc(Vector3.Up*135,33,Color.White);
-                for(int i=0;i<10;i++)
-                    Disc(new Vector3(222,162-36*i,6),21,left*10/RivalGame.LarvaLifetime>i?new Color(2,.37f,.12f):Color.Black);
+                MawEffects();
                 break;
             case RivalMode.Mines:
                 for(int i=0;i<33;i++)

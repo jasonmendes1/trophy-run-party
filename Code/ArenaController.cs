@@ -33,7 +33,7 @@ public sealed partial class BoardGameManager
         Shots.Clear();
         Ink.Clear();
         DummySeat=-1;
-        if(Challenge.GameMode is BumperPlatforms or RivalGame && Players.Count()==1)
+        if(Challenge.GameMode is BumperPlatforms or RivalGame or PowderPier && Players.Count()==1)
         {
             var dummy=Seats.First(p=>!p.Occupied);
             DummySeat=dummy.Seat;
@@ -54,6 +54,7 @@ public sealed partial class BoardGameManager
         int x=(Input.Keyboard.Down("w")?1:0)-(Input.Keyboard.Down("s")?1:0);
         int y=(Input.Keyboard.Down("a")?1:0)-(Input.Keyboard.Down("d")?1:0);
         int turn=(Input.Keyboard.Down("left")?1:0)-(Input.Keyboard.Down("right")?1:0);
+        if(Challenge.GameMode is PowderPier) turn=0;
         bool jetty=JettyView;
         if(jetty) turn=0;
         int key=x*3+y+4+turn*10;
@@ -64,6 +65,7 @@ public sealed partial class BoardGameManager
         bool heldJump=Challenge.GameMode is RivalGame { Mode:RivalMode.Barrage or RivalMode.Crown } && Input.Down("Jump");
         if(heldJump) key+=100;
         bool jump=heldJump || (Challenge.GameMode is LavaFloor or CoinRain or RivalGame { Mode: not RivalMode.Fuse } && Input.Pressed("Jump"));
+        if(Challenge.GameMode is PowderPier) jump=Input.Pressed("Jump") || Input.Keyboard.Pressed("space");
         if((!jump || heldJump) && !dash && previousInput==key && Time.Now<nextInput) return;
         previousInput=key;
         nextInput=Time.Now+(jetty && (x!=0 || y!=0)?.033f:.08f);
@@ -78,6 +80,12 @@ public sealed partial class BoardGameManager
             x is <-1 or >1 || y is <-1 or >1) return;
         var p=Players.FirstOrDefault(q=>q.PlayerId==Rpc.Caller.Id);
         if(p==null || p.Eliminated || p.Falling || p.Hull==0 || p.StunnedUntil>Time.Now) return;
+        if(Challenge.GameMode is PowderPier pier)
+        {
+            pier.Steer(p,x,y);
+            if(jump) pier.Drop(p);
+            return;
+        }
         p.TurnInput=Math.Clamp(turn,-1,1);
         var axes=new Vector3(x,y,0);
         p.Steering=Challenge.GameMode is RivalGame { Mode:RivalMode.Barrage } ? axes : axes.Normal;
@@ -96,6 +104,7 @@ public sealed partial class BoardGameManager
         bool locked=Challenge.GameMode is RivalGame { Mode:RivalMode.Hill or RivalMode.Crown } && p.ActedAt>0 && Time.Now-p.ActedAt<.33f;
         if(!locked && Challenge.GameMode is not RivalGame { Vehicle:true } && (x!=0 || y!=0)) p.Facing=p.Steering;
         p.InputUntil=Time.Now+.32f;
+
         if(punch && Challenge.GameMode is RivalGame { Mode:RivalMode.Crown } court) court.Punch(p);
         else if(dash && Challenge.GameMode is RivalGame game && game.Mode!=RivalMode.Hurdles) game.Act(p);
         if(Challenge.GameMode is RivalGame rival)

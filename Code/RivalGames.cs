@@ -25,7 +25,7 @@ public sealed partial class RivalGame : ActionMinigame
     static readonly (string Name,string Icon,string Goal,string Verb)[] Cards={
         ("Broadside Bay","items/cannonball","Sink rival ships · 1 point per sinking","Volley"),
         ("Crown Corsairs","items/trophy","Steal the crown and hold it","Snatch"),
-        ("Fuse Relay","items/larva","Throw the maggot · Last survivor wins","Throw"),
+        ("Fuse Relay","items/larva","Last survivor wins each round · Most wins over 3 rounds","Throw"),
         ("Ink Raiders","crew/inky","Own the most tiles at the buzzer","Splash"),
         ("Tide King","spaces/star","Control the moving gold circle","Shove"),
         ("Pearl Heist","items/hook","Hook pearls before your rivals","Cast"),
@@ -43,7 +43,7 @@ public sealed partial class RivalGame : ActionMinigame
     public bool Vehicle=>Mode is RivalMode.Broadside or RivalMode.Gates or RivalMode.Barrage;
     public override string Controls=>Mode switch {
         RivalMode.Snowball=>"WASD move · Mouse aim · Click throw · Ctrl/C crouch · Space jump",
-        RivalMode.Fuse=>"WASD run · E / Click throw · Lethal after 30s",
+        RivalMode.Fuse=>"WASD run · E / Click throw · Red means lethal",
         RivalMode.Crown=>"WASD move · Space jump · E steal · Click punch",
         RivalMode.Broadside=>"W/S sail · A/D rudder · E fire both sides",
         RivalMode.Mines=>"WASD run · E / Click toss ahead · +3 per hit · +1/s solo",
@@ -54,7 +54,7 @@ public sealed partial class RivalGame : ActionMinigame
         _=>"WASD move  ·  Space jump  ·  E / Click "+Verb
     };
     public string Progress(PartyPlayerState p) => Mode switch {
-        RivalMode.Fuse=>p.Eliminated?"OUT":p.Points==100?"WINNER":p.Seat==match.Carrier?"ATTACHED":p.Seat==match.HuntedSeat?"HUNTED":"SAFE",
+        RivalMode.Fuse=>RelayProgress(p),
         RivalMode.Barrage=>$"Lap {Math.Min(KartLaps,1+p.Points/(int)Lap)}/{KartLaps} · {(int)(p.Points*100/KartFinish)}%",
         _=>Race ? $"{(int)(p.Points*100/Finish)}%" : $"{p.Points} pts"
     };
@@ -62,6 +62,7 @@ public sealed partial class RivalGame : ActionMinigame
     {
         if(Mode==RivalMode.Snowball)
             return p.ShieldUntil>Time.Now ? "Spawn shield • Throw to cancel" : Controls;
+        if(Mode==RivalMode.Fuse) return RelayHint(p);
         if(p.StunnedUntil>Time.Now)return $"Stunned  ·  {p.StunnedUntil-Time.Now:0.0}s";
         if(Race)
         {
@@ -79,7 +80,6 @@ public sealed partial class RivalGame : ActionMinigame
             var prompt=Mode==RivalMode.Barrage ? "W gas · S brake/reverse · A/D steer · Space drift · Mouse look · R center" : Controls;
             return $"#{rank} / {match.Combatants.Count()}   ·   {prompt}";
         }
-        if(Mode==RivalMode.Fuse) return RelayHint(p);
         if(Mode==RivalMode.Crown)
         {
             string goal=match.Carrier<0 ? "Climb to gold" : match.Carrier==p.Seat ? "Keep the crown" : "E steal";
@@ -115,7 +115,7 @@ public sealed partial class RivalGame : ActionMinigame
     public override void Prepare()
     {
         fighters=match.Combatants.ToArray();
-        if(Parkour) ledges=Layout(Mode==RivalMode.Fuse).ToArray();
+        if(Mode==RivalMode.Crown) ledges=CrownLayout().ToArray();
         match.Carrier=-1;
         match.Objective=Mode==RivalMode.Crown?Vector3.Up*Summit:Vector3.Zero;
         match.Pickups.Clear();
@@ -144,11 +144,6 @@ public sealed partial class RivalGame : ActionMinigame
             else if(Mode==RivalMode.Crown)
             {
                 p.ArenaPosition=Spoke(fighters.Length==2?i*2:i,561);
-                p.Facing=-p.ArenaPosition.Normal;
-            }
-            else if(Parkour && fighters.Length==4)
-            {
-                p.ArenaPosition=new Vector3(i<2?-375:375,i%2==0?-608:608,0);
                 p.Facing=-p.ArenaPosition.Normal;
             }
             if(Mode==RivalMode.Pearl) { p.ArenaPosition=new Vector3(205, (i-(fighters.Length-1)*.5f)*272,0); p.Facing=-Vector3.Forward; }
@@ -300,6 +295,7 @@ public sealed partial class RivalGame : ActionMinigame
         if(fighters.Any(x=>!x.Occupied && x.Seat!=match.DummySeat)) fighters=match.Combatants.ToArray();
         if(fighters.Length==0) return true;
         if(Mode==RivalMode.Snowball) return SnowStep(dt);
+        if(Mode==RivalMode.Fuse && match.RelayWinner>=0) return RelayTick(dt);
         if(Mode==RivalMode.Mines) match.Objective=RecordAt(match.Elapsed);
         if(Mode==RivalMode.Hill)
             match.Objective=new Vector3(104*MathF.Sin(match.Elapsed*1.35f),445*MathF.Sin(match.Elapsed*.57f),0);
@@ -314,7 +310,16 @@ public sealed partial class RivalGame : ActionMinigame
         foreach(var p in fighters)
         {
             if(p.Eliminated) continue;
-            if(Parkour){Traverse(p,dt);continue;}
+            if(Mode==RivalMode.Fuse)
+            {
+                if(match.Constricting && p.Seat==match.Carrier) continue;
+                var before=p.ArenaPosition;
+                bool fleeingCpu=p.Seat==match.DummySeat && p.Seat!=match.Carrier;
+                Move(p,fleeingCpu ? RelaySpeed*.78f : RelaySpeed,dt);
+                p.ArenaPosition=LarvaRoutes.Slide(before,p.ArenaPosition);
+                continue;
+            }
+            if(Mode==RivalMode.Crown){Traverse(p,dt);continue;}
             bool pushing=Mode==RivalMode.Hill && p.ActedAt>0 && Time.Now-p.ActedAt<.32f;
             Move(p,pushing?72:282,dt);
             var pos=p.ArenaPosition;

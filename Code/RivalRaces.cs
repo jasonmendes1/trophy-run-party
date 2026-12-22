@@ -267,11 +267,7 @@ public sealed partial class RivalGame
                 else bot.LeapUntil=Time.Now+.16f;
                 break;
             case RivalMode.Fuse:
-                var threat=Holder?.ArenaPosition??match.Objective;
-                var escape=pos-threat;
-                if(Abs(pos.x)>345 && Sign(pos.x)==Sign(escape.x))escape.x=-pos.x;
-                if(Abs(pos.y)>671 && Sign(pos.y)==Sign(escape.y))escape.y=-pos.y;
-                aim=escape.WithZ(0);
+                aim=RelaySteering(bot);
                 act=Holder==bot && Time.Now>unlock+.32f;
                 break;
             case RivalMode.Ink:aim=new Vector3(Sin(match.Elapsed*1.1f),Cos(match.Elapsed*.9f),0)*InkCorner-pos;act=true;break;

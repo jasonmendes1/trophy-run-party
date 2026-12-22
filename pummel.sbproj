@@ -6,7 +6,7 @@
   "Ident": "trophy_rush_party",
   "Schema": 1,
   "IncludeSourceFiles": false,
-  "Resources": "ui/*\nsounds/cove/*\nsounds/music/*.vsnd\nmodels/karts/*.vmdl\nmodels/crew/crew.png\nmodels/trophies/kraken.vmdl\nmodels/arsenal/*.vmdl",
+  "Resources": "ui/*\nsounds/cove/*\nsounds/music/*.vsnd\nmodels/karts/*.vmdl\nmodels/crew/crew.png\nmodels/trophies/kraken.vmdl\nmodels/arsenal/*.vmdl\nmaterials/gymnasium.vmat\nshaders/gymnasium.shader",
   "PublishUsedAssetsOnly": true,
   "PackageReferences": [],
   "EditorReferences": null,

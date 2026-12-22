@@ -30,7 +30,7 @@ CoveMenu {
     }
     .roundpick { width:76px; height:51px; font-size:24px; }
     .on, .on:hover { color:#102044; background-color:#60ebde; border-color:#affff6; }
-    .launch { width:100%; height:78px; gap:16px; padding:0 21px; font-size:27px; font-weight:900; box-shadow:0 5px 0 #030f26; }
+    .launch { width:100%; height:78px; gap:16px; padding:0 21px; font-size:27px; font-weight:800; box-shadow:0 5px 0 #030f26; }
     .launch img { width:57px; height:57px; }
     .launch .chev { margin-left:auto; font-size:41px; }
     .primary, .primary:hover, .picked, .picked:hover {
@@ -39,11 +39,26 @@ CoveMenu {
     .primary:hover { background-color:#ffe76a; }
     .return { color:#bee5ff; background-color:transparent; border:0; padding:4px 22px; font-size:22px; }
     .return:hover { color:#ffdf60; }
-    .arcade { gap:10px; padding:19px 25px; }
-    .arcade .launch { height:60px; font-size:24px; }
-    .arcade .setting .return { padding:5px 12px; font-size:19px; background-color:#203e69; }
-    .arcade .setting .kicker { justify-content:center; }
-    .arcade img { width:46px; height:46px; }
+    .browsing .masthead { width:406px; height:228px; }
+    .arcade { width:580px; height:770px; justify-content:flex-start; gap:11px; padding:19px 24px 12px; }
+    .arcade .return { margin-top:auto; }
+    .sectiontitle { font-size:32px; font-weight:800; }
+    .tabs { width:100%; gap:8px; margin-bottom:5px; }
+    .tab {
+        height:46px; flex-grow:1; align-items:center; justify-content:center;
+        border-radius:14px; padding:0 12px; font-size:21px; font-weight:700;
+        color:#c3e1ff; background-color:#162f53; cursor:pointer; pointer-events:all;
+    }
+    .tab:hover { background-color:#315883; color:white; }
+    .tab.on { background-color:#60ebde; color:#102044; }
+    .arcade .launch { height:82px; justify-content:flex-start; padding:0 17px; gap:18px; border-radius:16px; }
+    .arcade.arenaList .launch { height:70px; }
+    .arcade .launch:hover { transform:scale(1.02); }
+    .arcade .chev { color:#95d4ff; font-weight:600; font-size:34px; }
+    .description { flex-direction:column; justify-content:center; }
+    .gameTitle { font-size:25px; font-weight:800; white-space:nowrap; }
+    .objective { font-size:19px; font-weight:500; color:#c5e1fc; white-space:nowrap; }
+    .arcade img { width:48px; height:48px; flex-shrink:0; }
     .roster { width:100%; flex-wrap:wrap; }
     .member { width:50%; justify-content:flex-start; font-size:19px; gap:6px; }
     .member img { width:45px; height:45px; }

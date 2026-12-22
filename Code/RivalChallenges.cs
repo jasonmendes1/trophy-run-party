@@ -13,41 +13,22 @@ public sealed partial class RivalGame
     public static Vector3 Spoke(int i,float radius,float twist=0)
         =>Rotation.FromYaw(45+90*i+twist)*Vector3.Forward*radius;
     public static float Shore(float angle)=>533-102*Cos(angle*4)+19*Cos(angle*8);
-    public static IEnumerable<Ledge> Layout(bool fuse)
+    public static IEnumerable<Ledge> CrownLayout()
     {
-        if(!fuse)
+        for(int i=0;i<4;i++)
         {
-            for(int i=0;i<4;i++)
-            {
-                var low=Spoke(i,448);
-                var mid=Spoke(i,252,11);
-                yield return new(low.x,low.y,154,154,StepUp,true);
-                yield return new(mid.x,mid.y,146,146,StepUp*2,true);
-            }
-            yield return new(0,0,208,208,Summit,true);
-            yield break;
+            var low=Spoke(i,448);
+            var mid=Spoke(i,252,11);
+            yield return new(low.x,low.y,154,154,StepUp,true);
+            yield return new(mid.x,mid.y,146,146,StepUp*2,true);
         }
-        foreach(int s in new[]{-1,1})
-        {
-            yield return new(s*312,0,126,290,68);
-            yield return new(0,s*604,240,126,68);
-            foreach(int k in new[]{-1,1})
-            {
-                yield return new(s*195,k*224,118,132,62);
-                yield return new(s*321,k*364,126,145,64);
-                yield return new(s*218,k*503,112,112,127);
-                yield return new(s*94,k*365,132,108,67);
-            }
-        }
-        yield return new(0,0,174,245,65);
-        yield return new(0,0,86,125,124);
+        yield return new(0,0,208,208,Summit,true);
     }
     Ledge[] ledges;
     void Traverse(PartyPlayerState p,float dt)
     {
         var old=p.ArenaPosition;
-        bool crown=Mode==RivalMode.Crown;
-        if(crown && p.JumpHeight==0 && p.VerticalSpeed==0)
+        if(p.JumpHeight==0 && p.VerticalSpeed==0)
         {
             p.LaunchLevel=old.z;
             if(p.LeapUntil>Time.Now)
@@ -58,12 +39,11 @@ public sealed partial class RivalGame
             }
         }
         float start=old.z+p.JumpHeight;
-        Move(p,crown?(Holder==p?291:352):RelaySpeed,dt);
+        Move(p,Holder==p?291:352,dt);
         float z=old.z+p.JumpHeight;
         var pos=p.ArenaPosition;
         float reach=Max(z,start)+.5f;
         Vector3 flat=pos.WithZ(0);
-        if(crown)
         {
             // Resolve circular faces along their normal, preserving tangential movement.
             // A jump peaks at 98 units. Each tier rises 68, so skipping a tier is impossible.
@@ -77,13 +57,7 @@ public sealed partial class RivalGame
             float rim=Shore(angle);
             if(flat.Length>rim) flat=flat.Normal*rim;
         }
-        else
-        {
-            float x=Math.Clamp(pos.x,-410,410),y=Math.Clamp(pos.y,-742,742);
-            if(TerrainHeight(new Vector3(x,old.y,0))>reach) x=old.x;
-            if(TerrainHeight(new Vector3(x,y,0))>reach) y=old.y;
-            flat=new Vector3(x,y,0);
-        }
+
         float floor=TerrainHeight(flat);
         p.ArenaPosition=flat.WithZ(floor);
         p.JumpHeight=Max(0,z-floor);

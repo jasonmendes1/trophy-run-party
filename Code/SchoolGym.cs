@@ -18,7 +18,8 @@ internal sealed partial class CoveMesh
             for(int i=0;i<64;i++)
             {
                 float a=start+span*i/64,b=start+span*(i+1)/64;
-                Quad(At(a,r-w),At(a,r),At(b,r),At(b,r-w),color);
+                if(w==r) Tri(P(x,y,z),At(a,r),At(b,r),color);
+                else Quad(At(a,r-w),At(a,r),At(b,r),At(b,r-w),color);
             }
         }
 
@@ -35,14 +36,14 @@ internal sealed partial class CoveMesh
         Arc(0,0,75,4,.46f,navy);
         Arc(0,0,60,60,.55f,navy);
         Arc(0,0,55,3,.65f,gold);
-        // Compass rose at center court.
+        // Adjacent points share a valley so their painted faces never overlap.
+        var hub=Z*.8f;
+        Vector3 Valley(int i)=>hub+Rad(((i+8)%8+.5f)*MathF.PI/4)*15;
         for(int i=0;i<8;i++)
         {
-            var a=Rad(i*MathF.PI/4);
-            var b=Vector3.Cross(Z,a);
-            var tip=a*(i%2==0?49:29)+Z*.8f;
-            Tri(Z*.8f,tip,a*12+b*10+Z*.8f,white);
-            Tri(Z*.8f,a*12-b*10+Z*.8f,tip,red);
+            var tip=hub+Rad(i*MathF.PI/4)*(i%2==0?49:29);
+            Tri(hub,tip,Valley(i),white);
+            Tri(hub,Valley(i-1),tip,red);
         }
         foreach(int s in new[]{-1,1})
         {
@@ -144,7 +145,9 @@ internal sealed partial class CoveMesh
             for(int j=-1;j<=1;j++)
             {
                 Box(x,j*238,320,26,125,8,steel);
-                Box(x,j*238,315,22,119,4,0xfffced);
+                // Pure white selects the emissive surface in gymnasium.shader.
+                for(int tube=-1;tube<=1;tube++)
+                    Box(x+tube*7,j*238,314,5.5f,119,5,0xffffff);
             }
         }
     }

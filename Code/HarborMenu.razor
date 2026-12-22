@@ -16,14 +16,14 @@
             {
                 <div class="caption">HOW TO PLAY</div>
                 <div class="guide">Press Space to roll. Hold H to see what each space does.</div>
-                <div class="guide">Win coins in minigames. Trade 25 coins for a Kraken Cup when you pass it.</div>
-                <div class="guide">Most cups wins. Coins break ties.</div>
+                <div class="guide">Win coins in minigames. Spend 25 coins at the altar to buy a Kraken Cup.</div>
+                <div class="guide">The player with the most cups wins. Ties go to the player with more coins, then more minigame wins.</div>
                 <button class="gold" onclick=@(()=>help=false)>Back</button>
             }
             else
             {
                 <div class="caption">CORSAIR COVE   •   1–4 PLAYERS</div>
-                <button class="gold" onclick=@(()=>Launch(false))><img src="/ui/items/kraken.png"/>Play board game<div>›</div></button>
+                <button class="gold" onclick=@(()=>Launch(false))><img src="/ui/items/kraken.png"/>Board game<div>›</div></button>
                 <button onclick=@(()=>Launch(true))><img src="/ui/spaces/battle.png"/>Minigames<div>›</div></button>
                 <button onclick=@(()=>help=true)><img src="/ui/spaces/event.png"/>How to play<div>›</div></button>
             }

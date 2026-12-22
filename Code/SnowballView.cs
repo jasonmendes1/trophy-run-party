@@ -3,6 +3,7 @@ using System;
 public sealed partial class BoardView
 {
     readonly List<PointLight> gymLights=new();
+    Model litGym;
     readonly List<(Vector3 Center,float Start)> snowPuffs=new();
     float savedSnowFov, savedSnowNear;
     static readonly Color PackedSnow=new(1.48f,1.67f,1.92f);
@@ -27,23 +28,26 @@ public sealed partial class BoardView
             savedSnowNear=ViewCamera.ZNear;
             ViewCamera.FieldOfView=86;
             ViewCamera.ZNear=2;
-            if(gymLights.Count==0)
-            {
-                foreach(int x in new[]{-360,0,360})
-                foreach(int y in new[]{-165,165})
-                {
-                    var light=Visual("Gym lights").AddComponent<PointLight>();
-                    light.Radius=562*RivalGame.GymScale;
-                    light.Shadows=false;
-                    light.LightColor=new Color(1,.96f,.9f);
-                    light.Intensity=1.5f;
-                    light.WorldPosition=ArenaCenter+new Vector3(x,y,263)*RivalGame.GymScale;
-                    gymLights.Add(light);
-                }
-            }
-            foreach(var light in gymLights) light.Enabled=true;
         }
-        Place(Asset(CoveMesh.Layer.Gym),Vector3.Zero,Color.White,Vector3.One*RivalGame.GymScale);
+        if(litGym==null || gymLights.Count==0)
+        {
+            litGym=new CoveMesh().Build(Material.Load("materials/gymnasium.vmat"),CoveMesh.Layer.Gym);
+            int index=0;
+            foreach(int x in new[]{-360,0,360})
+            foreach(int y in new[]{-238,0,238})
+            {
+                if(index==gymLights.Count) gymLights.Add(Visual("Gym lights").AddComponent<PointLight>());
+                var light=gymLights[index++];
+                light.Radius=690*RivalGame.GymScale;
+                light.Attenuation=.55f;
+                light.Shadows=false;
+                light.LightColor=new Color(.97f,.99f,1);
+                light.Intensity=6f;
+                light.WorldPosition=ArenaCenter+new Vector3(x,y,245)*RivalGame.GymScale;
+            }
+        }
+        foreach(var light in gymLights) light.Enabled=true;
+        Place(litGym,Vector3.Zero,Color.White,Vector3.One*RivalGame.GymScale);
         GymClock();
         var me=match.LocalPlayer;
         if(me==null || me.Eliminated)
@@ -85,10 +89,10 @@ public sealed partial class BoardView
         {
             if(p==me || p.Eliminated) continue;
             var feet=p.ArenaPosition+Vector3.Up*1.6f;
-            Disc(feet,39,p.ShieldUntil>Time.Now?new Color(.12f,2,3):p.ColorTint,2);
-            Disc(feet+Vector3.Up,31,new Color(.12f,.16f,.24f),1.2f);
+            Disc(feet,46,p.ShieldUntil>Time.Now?new Color(.12f,2,3):p.ColorTint,2);
+            Disc(feet+Vector3.Up,37,new Color(.12f,.16f,.24f),1.2f);
             if(p.DashReady<=Time.Now)
-                Disc(RivalGame.SnowEye(p)+p.Facing*14+Rotation.LookAt(p.Facing).Right*12-Vector3.Up*9,11,PackedSnow,11);
+                Disc(RivalGame.SnowEye(p)+p.Facing*16+Rotation.LookAt(p.Facing).Right*14-Vector3.Up*10,12,PackedSnow,12);
             if(p.ShieldUntil>Time.Now)
                 for(int i=0;i<12;i++)
                     Disc(feet+Rotation.FromYaw(Time.Now*114+i*30).Forward*32+Vector3.Up*(8+i%4*18),5,new Color(.1f,2,3),7);

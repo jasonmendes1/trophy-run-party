@@ -34,6 +34,7 @@ public sealed partial class BoardView
         if(!match.ChallengeVisible && !match.Ceremony && match.Phase!=TurnPhase.WaitingForPlayers) ShowDroppedCoins();
         if(Striking) StrikeEffects();
         if(!match.InArena || match.Challenge.GameMode is not RivalGame { Mode:RivalMode.Ink }) Array.Clear(inkOwners);
+        if(match.InArena && !OnPodium && match.Challenge.GameMode is PowderPier) DrawPier();
         if(match.InArena && !OnPodium && match.Challenge.GameMode is RivalGame game)
         {
             if(game.Mode==RivalMode.Snowball) SnowViewFrame();
