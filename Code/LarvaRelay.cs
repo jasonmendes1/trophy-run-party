@@ -10,16 +10,18 @@ public sealed partial class BoardGameManager
 
 public sealed partial class RivalGame
 {
-    public const float RelaySpeed=170, LarvaLifetime=10;
+    public const float RelaySpeed=170, LarvaLifetime=30;
     const float PursuitSpeed=RelaySpeed*1.2f;
     LarvaRoutes routes;
-    int thrower;
+    const float LaunchTime=.42f;
+    float finishAt;
     float releaseHeight;
 
     void StartRelay()
     {
         routes=new LarvaRoutes(TerrainHeight);
-        match.HuntedSeat=thrower=-1;
+        match.HuntedSeat=-1;
+        finishAt=0;
         match.ThrownAt=0;
         match.LarvaDirection=Vector3.Forward;
         match.Carrier=fighters[Game.Random.Int(0,fighters.Length-1)].Seat;
@@ -35,7 +37,7 @@ public sealed partial class RivalGame
         match.PlayCue("arm");
     }
 
-    PartyPlayerState NearestLiving(Vector3 point,int exclude)
+    PartyPlayerState NearestLiving(Vector3 point,int exclude=-1)
     {
         PartyPlayerState best=null;
         float range=float.MaxValue;
@@ -56,8 +58,8 @@ public sealed partial class RivalGame
         var origin=p.ArenaPosition+Vector3.Up*p.JumpHeight;
         var prey=NearestLiving(origin,p.Seat);
         if(prey==null)return;
-        thrower=p.Seat;
-        match.HuntedSeat=prey.Seat;
+        // Launch toward the closest rival. Once loose, the worm has no owner immunity.
+        match.HuntedSeat=-1;
         match.Carrier=-1;
         match.ThrownAt=p.ActedAt=Time.Now;
         match.Objective=origin;
@@ -74,6 +76,7 @@ public sealed partial class RivalGame
         foreach(var p in fighters) if(!p.Eliminated){last=p;survivors++;}
         if(survivors<=1)
         {
+            if(finishAt>Time.Now)return false;
             if(last!=null)last.Points=100;
             match.Carrier=match.HuntedSeat=-1;
             return true;
@@ -87,24 +90,29 @@ public sealed partial class RivalGame
         if(carrier==null)
         {
             match.Carrier=-1;
-            var prey=fighters.FirstOrDefault(q=>q.Seat==match.HuntedSeat && !q.Eliminated);
-            if(prey==null)
+            float age=Time.Now-match.ThrownAt;
+            var pos=match.Objective.WithZ(0);
+            if(age<LaunchTime && match.ThrownAt>0)
             {
-                prey=NearestLiving(match.Objective,thrower)??last;
+                var flight=pos+match.LarvaDirection*(620*dt);
+                flight=new Vector3(Math.Clamp(flight.x,-410,410),Math.Clamp(flight.y,-740,740),0);
+                float t=Math.Clamp(age/LaunchTime,0,1);
+                float floor=TerrainHeight(flight);
+                match.Objective=flight.WithZ(Max(floor,releaseHeight*(1-t)+floor*t+89*Sin(t*PI)));
+                return false;
+            }
+            var prey=NearestLiving(match.Objective)??last;
+            if(match.HuntedSeat!=prey.Seat)
+            {
                 match.HuntedSeat=prey.Seat;
                 routes.Reset();
             }
-            float age=Time.Now-match.ThrownAt;
-            var pos=match.Objective.WithZ(0);
             var target=prey.ArenaPosition.WithZ(0);
             var next=routes.Advance(pos,target,PursuitSpeed*dt);
-            if((next-pos).Length>.001f)match.LarvaDirection=(next-pos).Normal;
+            if((next-pos).Length>.001f) match.LarvaDirection=(next-pos).Normal;
             float ground=TerrainHeight(next);
-            float arc=Math.Clamp(age/.42f,0,1);
-            float h=Max(ground,releaseHeight*(1-arc)+ground*arc+89*Sin(arc*PI));
-            match.Objective=next.WithZ(h);
-            // A free larva can remain lethal indefinitely.
-            if(age<.36f || (next-target).Length>41 || Abs(prey.ArenaPosition.z+prey.JumpHeight-h)>48)
+            match.Objective=next.WithZ(ground);
+            if((next-target).Length>41 || Abs(prey.ArenaPosition.z+prey.JumpHeight-ground)>48)
                 return false;
             carrier=prey;
             Latch(prey);
@@ -114,18 +122,21 @@ public sealed partial class RivalGame
         carrier.Eliminated=true;
         carrier.Running=false;
         carrier.Points=fighters.Length-survivors+2;
-        match.PlayCue("trap");
+        match.ThrownAt=0;
+        match.RelayBurst(match.Objective,carrier.ArenaPosition.z);
+        match.PlayCue("pellets");
+        match.PlayCue("ink",.09f);
         match.Carrier=match.HuntedSeat=-1;
         var live=fighters.Where(q=>!q.Eliminated).ToArray();
-        if(live.Length==1){live[0].Points=100;return true;}
+        if(live.Length==1){live[0].Points=100;finishAt=Time.Now+.8f;return false;}
         match.RelayDeadline=Time.Now+LarvaLifetime;
-        Latch(live[Game.Random.Int(0,live.Length-1)]);
+        Latch(NearestLiving(match.Objective)??live[0]);
         return false;
     }
 
     public string RelayHint(PartyPlayerState me)
     {
-        if(match.Carrier==me.Seat) return me.DashReady>Time.Now?"Attached!   ·   Get ready to throw":"Attached!   ·   E / Click to throw at nearest rival";
+        if(match.Carrier==me.Seat) return me.DashReady>Time.Now?"Attached!   ·   Get ready to throw":"Attached!   ·   E / Click throw • It can chase you too";
         if(match.HuntedSeat==me.Seat) return "It’s chasing you!   ·   WASD run";
         return match.Carrier<0?"Keep clear of the maggot":"Stay away from the carrier   ·   WASD move";
     }

@@ -187,6 +187,15 @@ public sealed partial class BoardView : Component
             age=HitAge;
         }
         var sequence = pawn.Sequence;
+        // Scrub the bent-knee portion of the rig's landing clip in either direction.
+        if(match.SnowView && player.SnowDuck>0 && sequence.SequenceNames.Contains("land"))
+        {
+            if(sequence.Name!="land") sequence.Name="land";
+            sequence.Looping=false;
+            sequence.PlaybackRate=0;
+            sequence.TimeNormalized=.19f*RivalGame.DuckAmount(player);
+            return;
+        }
         if(sequence.Name!=clip && !sequence.SequenceNames.Contains(clip)) clip="idle";
         // Changing models can preserve the previous clip name but clear its playback.
         bool restart=clip is "grab" or "recoil" or "fall" && age<sequence.TimeNormalized*sequence.Duration-.08f;
@@ -270,8 +279,10 @@ public sealed partial class BoardView : Component
             if(OnPodium) size=106;
             else if(inArena) size=match.ActionMode ? 77 : 115;
             if(inArena && !OnPodium && match.Challenge.GameMode is RivalGame { Mode:RivalMode.Barrage })size=58*KartMotion.Scale;
+            if(match.SnowView) size=RivalGame.SnowHeight;
             float scale = size / MathF.Max(model.Bounds.Size.z, model.Bounds.Size.y);
-            pawn.WorldScale = Vector3.One * scale;
+            float duck=match.SnowView ? RivalGame.DuckAmount(p) : 0;
+            pawn.WorldScale = new Vector3(1,1,1-.39f*duck)*scale;
             bool action=inArena && !OnPodium && match.ActionMode;
             var facing=Rotation.From(-26,p.IsTurnActive ? boardYaw : 180,0);
             if(action && p.Facing.Length>.01f) facing=Rotation.LookAt(p.Facing)*Rotation.FromPitch(-12);
@@ -280,7 +291,7 @@ public sealed partial class BoardView : Component
                 var delta=Spot(p,match.Destination)-Spot(p,p.CurrentTileIndex);
                 facing=Rotation.LookAt(delta.WithZ(0).Normal)*Rotation.FromPitch(-12);
             }
-            if(match.SnowView) facing=Rotation.LookAt(p.Facing);
+            if(match.SnowView) facing=Rotation.LookAt(p.Facing)*Rotation.FromPitch(9*duck);
             if(action && match.Challenge.GameMode is RivalGame ride && ride.Race)
                 facing=RideRotation(ride.Mode,p);
             pawn.WorldRotation=action && match.Challenge.GameMode is RivalGame { Mode:RivalMode.Barrage }
@@ -313,7 +324,7 @@ public sealed partial class BoardView : Component
             }
             if(grabLanes.TryGetValue(p.Seat,out var grab))
                 jumpHeight+=AnimateGrab(grab,p,pawn,pos);
-            pawn.WorldPosition = pos + Vector3.Up*((OnPodium ? 0 : 1) + jumpHeight - model.Bounds.Mins.z*scale)
+            pawn.WorldPosition = pos + Vector3.Up*((OnPodium ? 0 : 1) + jumpHeight - model.Bounds.Mins.z*pawn.WorldScale.z)
                 + pawn.WorldRotation.Forward.WithZ(0)*size*(action ? .07f : .14f);
             if (Striking) StrikePose(p,pawn,pos);
             else if (p.IsTurnActive && !inArena && !match.Ceremony)

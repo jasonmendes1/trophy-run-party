@@ -42,7 +42,7 @@
             var rewarding=M.Phase==TurnPhase.TrophyReward && p.IsTurnActive;
             var credited=rewarding && M.Elapsed>=BoardGameManager.TrophyCredit;
             var scored=M.Phase==TurnPhase.ActiveMatch && !M.ActionMode && M.Beat>0 && p.AnsweredBeat==M.Beat;
-            <div style="@(credited ? Pop(M.Elapsed-BoardGameManager.TrophyCredit) : "")" class="card @(credited ? "credited" : "") @(p.IsTurnActive ? "active" : "") @(scored ? p.LastDelta>=0 ? "caught" : "missed" : "")">
+            <div style="@(credited ? Pop(M.Elapsed-BoardGameManager.TrophyCredit) : "")" class="card @(credited ? "credited" : "") @(p.IsTurnActive ? "active" : "") @(scored ? p.LastDelta>0 ? "caught" : "missed" : "")">
                 <div class="portrait" style="background-color: @p.ColorTint.Hex;">
                     <img src="@($"/ui/crew/{BoardGameManager.Crew[p.Character].ToLowerInvariant()}.png")"/>
                 </div>
@@ -62,7 +62,7 @@
                         }
                         @if(scored)
                         {
-                            <div class="delta">@(p.LastDelta>=0 ? $"+{p.LastDelta}" : "−1")</div>
+                            <div class="delta">@(p.LastDelta>0 ? $"+{p.LastDelta}" : p.LastDelta==0 ? "MISS" : "−1")</div>
                         }
                     }
                     else
@@ -139,7 +139,7 @@
             }
             <div class="clock challenge @theme">
                 <div class="eyebrow">@mode.Name</div>
-                <div class="count">@(mode is RivalGame { Mode:RivalMode.Fuse } ? M.RelayDeadline<=0?"10.0s":M.RelayDeadline<=Time.Now?"LETHAL":$"{M.RelayDeadline-Time.Now:0.0}s" : $"{Seconds(mode.Duration)}s")</div>
+                <div class="count">@(mode is RivalGame { Mode:RivalMode.Fuse } ? M.RelayDeadline<=0?$"{RivalGame.LarvaLifetime:0.0}s":M.RelayDeadline<=Time.Now?"LETHAL":$"{M.RelayDeadline-Time.Now:0.0}s" : $"{Seconds(mode.Duration)}s")</div>
             </div>
             <div class="playhint @theme">
                 @if (M.SnowView && me!=null && me.Eliminated) { <div>Watching from the bleachers</div> }
@@ -164,7 +164,7 @@
         {
             <div class="signal challenge">
                 <div class="eyebrow">@($"{mode.Name}   ·   {Seconds(mode.Duration)}s")</div>
-                @if (M.ModeIndex==0)
+                @if (M.ModeIndex==0 && !M.CoinTaken)
                 {
                     <div class="arrow" style="@Pop(BeatAge)">@SignalRush.Directions[M.Signal].Prompt</div>
                 }
@@ -180,9 +180,13 @@
             </div>
             <div class="actions">
                 @if (me==null) { <div class="message">Spectating</div> }
+                else if (M.ModeIndex==0 && M.CoinTaken)
+                {
+                    <div class="message caught">@(M.CoinClaimant==me.Seat ? "First!   +1 point   +1 coin" : "Arrow claimed")</div>
+                }
                 else if (locked)
                 {
-                    <div class="message @(me.LastDelta>=0 ? "caught" : "missed")">@(me.LastDelta>0 ? $"Nice!   +{me.LastDelta}" : M.ModeIndex==1 ? "Mine!   −1" : "Miss!   −1")</div>
+                    <div class="message @(me.LastDelta>0 ? "caught" : "missed")">@(me.LastDelta>0 ? $"Nice!   +{me.LastDelta}" : M.ModeIndex==1 ? "Mine!   −1" : "Miss!   Wait for the next arrow")</div>
                 }
                 else if (M.ModeIndex==0)
                 {
@@ -294,7 +298,7 @@
                             <div class="price"><img src="/ui/items/coin.png"/>@($"+{(int)(p.Prize*System.Math.Clamp((age-.15f)*2,0,1))}")</div>
                         </div>
                     }
-                    <div class="small">@($"Returning in {Seconds(PartyMatchController.ResultsSeconds)}")</div>
+                    <div class="small">@($"Returning in {System.Math.Max(0,PartyMatchController.ResultsSeconds-M.Elapsed):0.0}s")</div>
                 }
             </div>
         }

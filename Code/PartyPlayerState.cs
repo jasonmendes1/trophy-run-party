@@ -77,11 +77,14 @@ public sealed class PartyPlayerState : Component
     internal Vector3 Steering, Impulse;
     internal float InputUntil;
     [Sync(SyncFlags.FromHost)] public float SnowReturn {get;set;}
+    internal bool WantsCrouch;
+    [Sync(SyncFlags.FromHost)] public float SnowDuck {get;set;}
     [Sync(SyncFlags.FromHost)] public float SnowScored {get;set;}
     internal int DashHits, TurnInput;
     public void ResetChallenge()
     {
-        SnowReturn=SnowScored=0;
+        WantsCrouch=false;
+        SnowDuck=SnowReturn=SnowScored=0;
         StunnedUntil=PunchReady=ActedAt=LeapUntil=0;
         ClearGrab();
         ShoveHits=0;

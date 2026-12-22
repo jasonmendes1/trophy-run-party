@@ -6,7 +6,7 @@ public sealed partial class BoardGameManager
         && Challenge?.GameMode is RivalGame { Mode:RivalMode.Snowball };
     internal bool SnowLook => SnowView && !MenuOpen && LocalPlayer is { Eliminated:false } && Phase!=TurnPhase.MatchEnded;
     internal float SnowYaw, SnowPitch;
-    bool hadSnowLook;
+    bool hadSnowLook, sentCrouch;
     float nextSnowInput;
 
     void UpdateSnowLook()
@@ -37,15 +37,18 @@ public sealed partial class BoardGameManager
         if(!SnowLook) return;
         bool fire=Input.Pressed("Attack1") || Input.Keyboard.Pressed("e");
         bool jump=Input.Pressed("Jump");
-        if(!fire && !jump && Time.Now<nextSnowInput) return;
+        bool crouch=Input.Down("Duck") || Input.Keyboard.Down("c") || Input.Keyboard.Down("lctrl");
+        // Direction changes can reverse a partial crouch without waiting for the input interval.
+        if(!fire && !jump && crouch==sentCrouch && Time.Now<nextSnowInput) return;
+        sentCrouch=crouch;
         nextSnowInput=Time.Now+.033f;
         int x=(Input.Keyboard.Down("w")?1:0)-(Input.Keyboard.Down("s")?1:0);
         int y=(Input.Keyboard.Down("a")?1:0)-(Input.Keyboard.Down("d")?1:0);
-        SnowInput(Round,x,y,(int)(SnowYaw*10),(int)(SnowPitch*10),fire,jump);
+        SnowInput(Round,x,y,(int)(SnowYaw*10),(int)(SnowPitch*10),fire,jump,crouch);
     }
 
     [Rpc.Host]
-    void SnowInput(int round,int x,int y,int yaw,int pitch,bool fire,bool jump)
+    void SnowInput(int round,int x,int y,int yaw,int pitch,bool fire,bool jump,bool crouch)
     {
         if(Phase!=TurnPhase.ActiveMatch || round!=Round ||
             Challenge.GameMode is not RivalGame { Mode:RivalMode.Snowball } game ||
@@ -56,6 +59,7 @@ public sealed partial class BoardGameManager
         p.Facing=turn.Forward;
         p.Steering=turn*new Vector3(x,y,0).Normal;
         p.InputUntil=Time.Now+.2f;
+        p.WantsCrouch=crouch;
         if(jump && p.JumpHeight==0 && Time.Now>=p.JumpReady)
         {
             p.VerticalSpeed=440;
@@ -74,14 +78,17 @@ public sealed partial class BoardGameManager
 
 public sealed partial class RivalGame
 {
-    const float SnowSpeed=1220, SnowGravity=148;
+    public const float GymScale=2f;
+    public const float SnowHeight=54;
+    const float SnowSpeed=1960, SnowGravity=74;
     public const float SnowDelay=.72f;
     static readonly Vector3[] SnowStarts={
         new(-407,-206,0), new(407,206,0), new(-407,206,0), new(407,-206,0),
         new(0,248,0), new(0,-248,0), new(-455,0,0), new(455,0,0)
     };
     float lastSnowTime;
-    public static Vector3 SnowEye(PartyPlayerState p)=>p.ArenaPosition+Vector3.Up*(57+p.JumpHeight);
+    public static float DuckAmount(PartyPlayerState p)=>p.SnowDuck*p.SnowDuck*(3-2*p.SnowDuck);
+    public static Vector3 SnowEye(PartyPlayerState p)=>p.ArenaPosition+Vector3.Up*(42-21*DuckAmount(p)+p.JumpHeight);
     public static Vector3 SnowAt(ArenaShot shot,float time)
     {
         float t=Math.Max(0,time-shot.Born);
@@ -94,7 +101,7 @@ public sealed partial class RivalGame
         for(int i=0;i<fighters.Length;i++)
         {
             var p=fighters[i];
-            p.ArenaPosition=SnowStarts[i%SnowStarts.Length];
+            p.ArenaPosition=SnowStarts[i%SnowStarts.Length]*GymScale;
             p.Facing=-p.ArenaPosition.Normal;
             if(p.Seat==match.DummySeat) p.ColorTint=BoardGameManager.Palette.First(c=>c!=match.Players.First().ColorTint);
         }
@@ -103,10 +110,11 @@ public sealed partial class RivalGame
     void SnowRespawn(PartyPlayerState p)
     {
         var others=fighters.Where(q=>q!=p && !q.Eliminated).ToArray();
-        p.ArenaPosition=SnowStarts.OrderByDescending(s=>others.Select(q=>Distance(q,s)).DefaultIfEmpty(0).Min()).First();
+        p.ArenaPosition=SnowStarts.Select(s=>s*GymScale).OrderByDescending(s=>others.Select(q=>Distance(q,s)).DefaultIfEmpty(0).Min()).First();
         p.Facing=-p.ArenaPosition.Normal;
         p.Steering=p.Impulse=Vector3.Zero;
-        p.VerticalSpeed=p.JumpHeight=p.SnowReturn=0;
+        p.WantsCrouch=false;
+        p.VerticalSpeed=p.JumpHeight=p.SnowReturn=p.SnowDuck=0;
         p.ShieldUntil=Time.Now+.85f;
         p.Eliminated=false;
     }
@@ -149,15 +157,17 @@ public sealed partial class RivalGame
                 think=now+.12f;
                 SnowPilot(p);
             }
-            Move(p,313,dt);
+            float duck=p.WantsCrouch && now<=p.InputUntil ? 1f : 0f;
+            p.SnowDuck+=Math.Clamp(duck-p.SnowDuck,-dt*10,dt*10);
+            Move(p,313-108*DuckAmount(p),dt);
             foreach(var q in fighters)
             {
                 if(q==p || q.Eliminated) continue;
                 var d=p.ArenaPosition-q.ArenaPosition;
-                if(d.Length<46) p.ArenaPosition+=d.Normal*(46-d.Length)*.5f;
+                if(d.Length<34) p.ArenaPosition+=d.Normal*(34-d.Length)*.5f;
             }
             var at=p.ArenaPosition;
-            p.ArenaPosition=new(Math.Clamp(at.x,-494,494),Math.Clamp(at.y,-292,292),0);
+            p.ArenaPosition=new(Math.Clamp(at.x,-494*GymScale,494*GymScale),Math.Clamp(at.y,-292*GymScale,292*GymScale),0);
         }
         // Sweep every flight segment once, even when a server frame spans several movement steps.
         if(now<=lastSnowTime) return false;
@@ -175,11 +185,14 @@ public sealed partial class RivalGame
             foreach(var q in fighters)
             {
                 if(q==owner || q.Eliminated || q.ShieldUntil>now) continue;
-                for(int h=17;h<=65;h+=24)
+                // Lower all three collision spheres with the animated torso.
+                float top=SnowHeight-12-26*DuckAmount(q);
+                for(int part=0;part<3;part++)
                 {
-                    var center=q.ArenaPosition+Vector3.Up*(q.JumpHeight+h);
+                    float height=12+(top-12)*part*.5f;
+                    var center=q.ArenaPosition+Vector3.Up*(q.JumpHeight+height);
                     float u=Math.Clamp(Vector3.Dot(center-start,ray)/lengthSq,0,1);
-                    if(u<first && (start+ray*u-center).Length<=28) { first=u; hit=q; }
+                    if(u<first && (start+ray*u-center).Length<=18) { first=u; hit=q; }
                 }
             }
             if(hit!=null)
@@ -192,7 +205,7 @@ public sealed partial class RivalGame
                 match.SnowBurst(start+ray*first);
                 match.PlayCue("ink");
             }
-            else if(Math.Abs(end.x)<552 && Math.Abs(end.y)<334 && end.z>6 && end.z<340 && now-shot.Born<1.6f) continue;
+            else if(Math.Abs(end.x)<552*GymScale && Math.Abs(end.y)<334*GymScale && end.z>5 && end.z<340*GymScale && now-shot.Born<1.6f) continue;
             else match.SnowBurst(end.WithZ(Math.Max(6,end.z)));
             match.Shots.RemoveAt(i);
         }

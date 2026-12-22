@@ -21,7 +21,7 @@ public sealed partial class RivalGame : ActionMinigame
     public readonly RivalMode Mode;
     public RivalGame(BoardGameManager m,RivalMode mode):base(m) => Mode=mode;
     public bool Race => Mode is RivalMode.Hurdles or RivalMode.Gates or RivalMode.Barrage;
-    public override int Duration => Mode==RivalMode.Snowball ? 60 : Mode==RivalMode.Barrage ? 120 : Mode==RivalMode.Fuse ? 85 : Race ? 50 : 35;
+    public override int Duration => Mode==RivalMode.Crown ? 45 : Mode==RivalMode.Snowball ? 60 : Mode==RivalMode.Barrage ? 120 : Mode==RivalMode.Fuse ? 85 : Race ? 50 : 35;
     static readonly (string Name,string Icon,string Goal,string Verb)[] Cards={
         ("Broadside Bay","items/cannonball","Sink rival ships · 1 point per sinking","Volley"),
         ("Crown Corsairs","items/trophy","Steal the crown and hold it","Snatch"),
@@ -42,8 +42,8 @@ public sealed partial class RivalGame : ActionMinigame
     public bool Parkour=>Mode is RivalMode.Crown or RivalMode.Fuse;
     public bool Vehicle=>Mode is RivalMode.Broadside or RivalMode.Gates or RivalMode.Barrage;
     public override string Controls=>Mode switch {
-        RivalMode.Snowball=>"Mouse aim · Click throw · WASD move · Space jump",
-        RivalMode.Fuse=>"WASD run · E / Click throw · 10s per maggot",
+        RivalMode.Snowball=>"WASD move · Mouse aim · Click throw · Ctrl/C crouch · Space jump",
+        RivalMode.Fuse=>"WASD run · E / Click throw · Lethal after 30s",
         RivalMode.Crown=>"WASD move · Space jump · E steal · Click punch",
         RivalMode.Broadside=>"W/S sail · A/D rudder · E fire both sides",
         RivalMode.Mines=>"WASD run · E / Click toss ahead · +3 per hit · +1/s solo",

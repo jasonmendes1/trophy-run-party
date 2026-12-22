@@ -42,9 +42,11 @@ public sealed class SignalRush : MinigameBase
     };
     public SignalRush(BoardGameManager match) : base(match) {}
     public override string Name => "Signal Rush";
-    public override string Goal => "Match the arrows";
+    public override string Goal => "First correct answer wins a point and a coin";
     public override string Controls => "WASD  ·  Arrow keys";
-    public override int Score(int prompt,int input) => input==prompt ? 1 : -1;
+    public override int Score(int prompt,int input) => input==prompt ? 1 : 0;
+    public override List<PlayerScore> GetPlacements() =>
+        base.GetPlacements().Select(score=>score with { Coins=score.Points }).ToList();
 }
 
 public sealed class FuseWatch : MinigameBase

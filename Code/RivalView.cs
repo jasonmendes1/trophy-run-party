@@ -99,7 +99,12 @@ public sealed partial class BoardView
         if(mode==RivalMode.Crown) ShowPunches();
         if(mode is not (RivalMode.Crown or RivalMode.Fuse)) return;
         var owner=match.Combatants.FirstOrDefault(p=>p.Seat==match.Carrier);
-        if(mode==RivalMode.Fuse){ShowLarva(owner);return;}
+        if(mode==RivalMode.Fuse)
+        {
+            RelayBlood();
+            if(owner!=null || match.HuntedSeat>=0 || match.ThrownAt>0) ShowLarva(owner);
+            return;
+        }
         var at=(owner==null?match.Objective+up*48:owner.ArenaPosition+up*(110+owner.JumpHeight))+up*MathF.Sin(Time.Now*5)*6;
         Place(Asset(CoveMesh.Layer.Crown),at,Color.White,Vector3.One).WorldRotation=Rotation.FromYaw(Time.Now*110);
     }

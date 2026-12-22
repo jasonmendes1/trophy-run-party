@@ -10,7 +10,7 @@ public sealed class PartyMatchController
     public const float ReelStop = 2.45f;
     public const float RouletteSeconds = ReelStop + 1f;
     public const int Countdown = 3;
-    public const int ResultsSeconds = 10;
+    public const float ResultsSeconds = 7.5f;
 
     public PartyMatchController(BoardGameManager match)
     {
@@ -68,7 +68,7 @@ public sealed partial class BoardGameManager
     public PartyPlayerState LocalPlayer => Players.FirstOrDefault(p=>p.PlayerId==Connection.Local.Id);
 
     [Sync(SyncFlags.FromHost)] public int CoinClaimant { get; private set; } = -1;
-    public bool CoinTaken => Challenge?.GameMode is FuseWatch && Signal==1 && CoinClaimant>=0;
+    public bool CoinTaken => CoinClaimant>=0 && (Challenge?.GameMode is SignalRush || (Challenge?.GameMode is FuseWatch && Signal==1));
 
     void NextSignal()
     {
@@ -86,7 +86,8 @@ public sealed partial class BoardGameManager
             Elapsed>=Challenge.GameMode.Duration || Elapsed>=Beat*PartyMatchController.BeatSeconds) return;
         var p=Players.FirstOrDefault(x=>x.PlayerId==Rpc.Caller.Id);
         if (p==null || p.AnsweredBeat==beat || (ModeIndex==1 && input!=1)) return;
-        if(Challenge.GameMode is FuseWatch && Signal==1)
+        // Only a correct answer closes an arrow. A miss locks just the responder.
+        if((Challenge.GameMode is SignalRush && input==Signal) || (Challenge.GameMode is FuseWatch && Signal==1))
         {
             CoinClaimant=p.Seat;
             PlayCue("coin");

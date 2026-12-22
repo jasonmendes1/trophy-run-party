@@ -51,13 +51,13 @@ public sealed partial class BoardView
         {
             case RivalMode.Fuse:
                 float left=match.RelayDeadline>0 ? Math.Clamp(match.RelayDeadline-t,0,RivalGame.LarvaLifetime):RivalGame.LarvaLifetime;
-                var dir=Rotation.FromYaw(left*36)*Vector3.Forward;
+                var dir=Rotation.FromYaw(left*360/RivalGame.LarvaLifetime)*Vector3.Forward;
                 var hand=Place(board.Deck,dir*90+Vector3.Up*132,left<2?new Color(2,.07f,.02f):new Color(1,.82f,.24f),
                     new Vector3(180,9,3)/board.Deck.Bounds.Size);
                 hand.WorldRotation=Rotation.LookAt(dir);
                 Disc(Vector3.Up*135,33,Color.White);
                 for(int i=0;i<10;i++)
-                    Disc(new Vector3(222,162-36*i,6),21,left>i?new Color(2,.37f,.12f):Color.Black);
+                    Disc(new Vector3(222,162-36*i,6),21,left*10/RivalGame.LarvaLifetime>i?new Color(2,.37f,.12f):Color.Black);
                 break;
             case RivalMode.Mines:
                 for(int i=0;i<33;i++)
