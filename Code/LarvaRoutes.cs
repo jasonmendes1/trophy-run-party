@@ -33,7 +33,7 @@ internal sealed class LarvaRoutes
         Pair(2,1,2,0);
         Pair(3,2,0,1);
         Pair(2,5,1,0);
-        Pair(3,4,0,1);
+        // Keep the central crossing open for the worm's round start.
         return walls.ToArray();
     }
 

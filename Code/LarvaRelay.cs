@@ -21,7 +21,6 @@ public sealed partial class RivalGame
     const float LaunchSpeed=660;
     const float PursuitSpeed=RelaySpeed*1.24f;
     float finishAt;
-    int startingCarrier;
     Vector3 throwOrigin;
     Vector3? landing;
 
@@ -34,8 +33,8 @@ public sealed partial class RivalGame
         finishAt=match.SqueezeStart=match.ThrownAt=0;
         landing=null;
         match.LarvaDirection=Vector3.Forward;
-        if(round==1) startingCarrier=Game.Random.Int(0,fighters.Length-1);
-        match.Carrier=fighters[(startingCarrier+round-1)%fighters.Length].Seat;
+        match.Carrier=-1;
+        match.Objective=Vector3.Zero;
         for(int i=0;i<fighters.Length;i++)
         {
             var p=fighters[i];
@@ -47,7 +46,6 @@ public sealed partial class RivalGame
             p.ArenaPosition=LarvaRoutes.Spawn(i,fighters.Length,round);
             p.Facing=p.ArenaPosition.x<0?Vector3.Forward:-Vector3.Forward;
         }
-        match.Objective=Holder.ArenaPosition;
     }
 
     void Latch(PartyPlayerState p)
@@ -175,10 +173,7 @@ public sealed partial class RivalGame
             return false;
         }
         if(match.RelayDeadline==0)
-        {
             match.RelayDeadline=Time.Now+LarvaLifetime;
-            Latch(Holder??last);
-        }
         var carrier=Holder;
         if(carrier==null)
         {

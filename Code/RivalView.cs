@@ -103,7 +103,7 @@ public sealed partial class BoardView
         if(mode==RivalMode.Fuse)
         {
             RelayBlood();
-            if(owner!=null || match.HuntedSeat>=0 || match.ThrownAt>0) ShowLarva(owner);
+            if(match.RelayWinner<0 && (match.RelayDeadline==0 || owner!=null || match.HuntedSeat>=0 || match.ThrownAt>0)) ShowLarva(owner);
             return;
         }
         var at=(owner==null?match.Objective+up*48:owner.ArenaPosition+up*(110+owner.JumpHeight))+up*MathF.Sin(Time.Now*5)*6;
